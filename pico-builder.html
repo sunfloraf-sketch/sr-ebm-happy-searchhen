@@ -2266,13 +2266,23 @@ if (typeof module !== "undefined" && module.exports) {
   var FIELD_RE={pubmed:/\[(?:tiab|ti|tw|ab|all)\]/gi,ovid:/\.(?:ti|ab|kf|kw|mp|af|tw|nm|pt|sh|fs|xm|lg)(?:,(?:ti|ab|kf|kw|mp|af|tw|nm|pt|sh|fs|xm|lg))*\./gi,jbi:/\.(?:ti|ab|kf|kw|mp|af|tw|nm|pt|sh|fs|xm|lg)(?:,(?:ti|ab|kf|kw|mp|af|tw|nm|pt|sh|fs|xm|lg))*\./gi,embase:/:(?:ti|ab|kw|de)(?:,(?:ti|ab|kw|de))*(?![a-z])/gi,cochrane:/:(?:ti|ab|kw|de)(?:,(?:ti|ab|kw|de))*(?![a-z])/gi,ebsco:/\b(?:TI|AB|KW|TX|XB)\b(?=\s*\()/gi,wos:/\b(?:TI|AB|AK|TS|ALL)=/gi,scopus:/\b(?:TITLE-ABS-KEY|TITLE-ABS|TITLE|ABS|AUTHKEY|KEY|ALL)\b(?=\s*\()/gi,
     /* _cnFld：中文資料庫欄位也上色（Flora 11-21）：華藝 [ALL3]=、CNKI SU =／TI =／KY =、萬方 主題:／題名或關鍵詞:／題名:、國圖 .ti,ab,kw */
     airiti:/\[(?:ALL3|ALL|TI|KW|AB|AU)\]=/g, cnki:/\b(?:SU|TI|KY|AB|FT|TKA)\s*=/g, wanfang:/(?:題名或關鍵詞|主題|題名|關鍵詞|摘要)\s*[:：]/g, ndltd:/\.(?:ti|ab|kw)(?:,(?:ti|ab|kw))*(?![a-z])/gi};
+  /* _emWrap：Embase.com 經機構 EZproxy 開啟（Flora 11-30）。設定存在瀏覽器 sr_emtree_proxy，接受三種寫法：
+     ① https://ezproxy.xxx.edu/login?url=（前綴，後面直接接原網址）② 代理後的 Embase 網址（如 https://www-embase-com.ezproxy.xxx.edu/…，換主機）③ 只填 EZproxy 主機（自動補 /login?url=） */
+  var EM_PROXY=""; try{ EM_PROXY=localStorage.getItem("sr_emtree_proxy")||""; }catch(_e){}
+  function _emWrap(u){
+    var v=String(EM_PROXY||"").trim(); if(!v) return u;
+    if(!/^https?:\/\//i.test(v)) v="https://"+v;
+    if(/[?&]q?url=\s*$/i.test(v)) return v.replace(/\s+$/,"")+u;
+    var m=/^(https?:\/\/[^\/?#]*embase[^\/?#]*)/i.exec(v); if(m) return u.replace(/^https?:\/\/www\.embase\.com/i, m[1]);
+    var h=/^(https?:\/\/[^\/?#\s]+)/i.exec(v); return h ? h[1]+"/login?url="+u : u;
+  }
   // 控制詞彙查核連結：由標目文字 + 詞表類型 組出詞表查詢網址
   function cvUrl(term, vocab){
     var t=String(term||"").replace(CV_SCR_RE,"").replace(/^["']+|["']+$/g,"").replace(/\/(?:exp|de|fs|dg|mj|noexp)\b.*$/i,"").replace(/[+*]+$/,"").replace(/\s+/g," ").trim();
     if(!t) return null;
     var q=encodeURIComponent(t);
     if(vocab==="mesh") return "https://www.ncbi.nlm.nih.gov/mesh/?term="+q;
-    if(vocab==="emtree") return "https://www.embase.com/emtree?term="+q;
+    if(vocab==="emtree") return _emWrap("https://www.embase.com/emtree?term="+q);
     if(vocab==="cinahl"){ return _cinahlBase((cinahlInst&&cinahlInst.value)||"")+"/search/advanced/cinmesh?autocorrect=y&defaultdb=cin20&searchTerm="+q; }
     if(vocab==="eric")    return _cinahlBase((cinahlInst&&cinahlInst.value)||"")+"/search/advanced/subjects?autocorrect=y&selectedDb=ericde&searchTerm="+q;   // ERIC 詞庫（EBSCO；機構碼與 CINAHL 共用）
     if(vocab==="ageline") return _cinahlBase((cinahlInst&&cinahlInst.value)||"")+"/search/advanced/subjects?autocorrect=y&defaultdb=gnh&searchTerm="+q;   // AgeLine（EBSCO db=gnh）詞庫
@@ -2441,6 +2451,20 @@ if (typeof module !== "undefined" && module.exports) {
     if(vocab==="eric"||vocab==="ageline"){ var hx=document.createElement("div"); hx.className="cvvhint"; hx.style.whiteSpace="pre-line"; hx.textContent=en?(CV_VLABEL[vocab]+" links use the same EBSCO institution address as CINAHL (NCKU by default; change it in the CINAHL verify box)."):(CV_VLABEL[vocab]+" 連結與 CINAHL 共用 EBSCO 機構網址（預設成大；其他機構請在 CINAHL 查核小視窗設定）。"); panel.appendChild(hx); }
     if(vocab==="pqdt"){ var hp=document.createElement("div"); hp.className="cvvhint"; hp.textContent=en?"PQDT has no public thesaurus to link to — check the terms in PQDT Advanced Search → Subject / Index term look-up.":"PQDT 沒有可直接連結的詞表，請在 PQDT 進階檢索的「Subject／Index term」查詢清單（Look up）核對。"; panel.appendChild(hp); }
     if(vocab==="ieee"){ var hi=document.createElement("div"); hi.className="cvvhint"; hi.textContent=en?"IEEE Thesaurus is a single page (not per term); it is updated once a year.":"IEEE Thesaurus 只有單一頁面（無法逐詞連結），每年更新一次。"; panel.appendChild(hi); }
+    if(vocab==="emtree"){   // _emWrap：其他機構 EZproxy 網址（Flora 11-30）
+      var eh=document.createElement("div"); eh.className="cvvhint"; eh.style.whiteSpace="pre-line";
+      eh.textContent=en?"Emtree links open Embase.com directly (works on the NCKU campus network).\nOther institutions: enter your EZproxy address, e.g. https://ezproxy.xxx.edu/login?url= or https://www-embase-com.ezproxy.xxx.edu":"Emtree 連結預設直接開 Embase.com（成大校園網路可用）\n其他機構：請輸入貴機構 EZproxy 網址，例：https://ezproxy.xxx.edu/login?url= 或 https://www-embase-com.ezproxy.xxx.edu";
+      panel.appendChild(eh);
+      var ei=document.createElement("input"); ei.type="text"; ei.className="cvvinst"; ei.value=EM_PROXY||"";
+      ei.placeholder=en?"e.g. https://ezproxy.xxx.edu/login?url=":"例：https://ezproxy.xxx.edu/login?url=";
+      ei.setAttribute("aria-label", en?"Your institution’s EZproxy address for Embase":"貴機構 Embase 的 EZproxy 網址");
+      ei.style.cssText="display:block;width:100%;max-width:360px;box-sizing:border-box;margin-top:6px;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:6px";
+      ei.addEventListener("click", function(e){ e.stopPropagation(); });
+      ei.addEventListener("input", function(){ EM_PROXY=ei.value.trim(); try{ localStorage.setItem("sr_emtree_proxy", EM_PROXY); }catch(_e){} });
+      ei.addEventListener("change", function(){ EM_PROXY=ei.value.trim(); try{ localStorage.setItem("sr_emtree_proxy", EM_PROXY); }catch(_e){} buildColumnVerify("emtree"); var _th=document.querySelector('th.cvhead[data-vocab="emtree"]'); if(_th){ positionCvPanel(_th); _cvOpenVocab="emtree"; _th.classList.add("on"); } if(outs.children.length && (!cbLinks||cbLinks.checked)) $("#genBtn").click(); });
+      ei.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); ei.blur(); } });
+      panel.appendChild(ei);
+    }
     if(vocab==="cinahl"){   // 機構網址輸入（原本在表格下方「CINAHL 機構碼」）
       var h=document.createElement("div"); h.className="cvvhint"; h.style.whiteSpace="pre-line";
       h.textContent=en?"CINAHL links use NCKU’s own address by default.\nOther institutions: enter your institution’s CINAHL database URL.":"CINAHL 連結預設使用成大專屬網址\n成大以外機構：請輸入貴機構專屬CINAHL資料庫網址";
@@ -5878,7 +5902,7 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
           try{
             var finalRow=allRows[allRows.length-1];
             if(!finalRow) throw new Error(isEn()?"No strategy to send":"沒有可傳送的檢索策略");
-            var full=(tid==="cnki")?allRows[0].text:expandNumberedQuery(finalRow,allRows), url=(tid==="cinahl_ebsco")?(_cinahlBase((cinahlInst&&cinahlInst.value)||"")+"/search/advanced/search-options?autocorrect=y&defaultdb=cin20"):DB_OPEN_URLS[tid];   // CINAHL：開在「檢索選項 search-options」分頁、帶 defaultdb=cin20（標準 research.ebsco.com 會據此開 CINAHL；代理版部分機構仍依帳號記憶）
+            var full=(tid==="cnki")?allRows[0].text:expandNumberedQuery(finalRow,allRows), url=(tid==="cinahl_ebsco")?(_cinahlBase((cinahlInst&&cinahlInst.value)||"")+"/search/advanced/search-options?autocorrect=y&defaultdb=cin20"):(tid==="embase_com"?_emWrap(DB_OPEN_URLS[tid]):DB_OPEN_URLS[tid]);   // Embase.com 套機構 EZproxy（_emWrap）；CINAHL：開在「檢索選項 search-options」分頁、帶 defaultdb=cin20（標準 research.ebsco.com 會據此開 CINAHL；代理版部分機構仍依帳號記憶）
             var link=document.createElement("a");link.href=(tid==="eric"&&window.SR_ERIC_FREE)?("https://eric.ed.gov/?q="+encodeURIComponent(full)):url;link.target="_blank";link.rel="noopener noreferrer";document.body.appendChild(link);link.click();link.remove();
             srCount('pico-db-open-'+tid,'PICO-開啟資料庫-'+tid);
             copyTextForPush(full).then(function(){ openBtn.innerHTML="✓"; openBtn.classList.add("done"); openBtn.title=isEn()?"Copied — paste into the search box":"已複製，請貼入搜尋框"; setTimeout(function(){openBtn.innerHTML=OPENSVG;openBtn.classList.remove("done");openBtn.title=_openTitle;},1600); })
