@@ -765,6 +765,7 @@ function startLevel(i, skipIntro){
   lv.tiles.forEach(function(t,k){ if(order.indexOf(k)<0) order.push(k); });
   S={i:i, lv:lv, place:{}, form:{}, order:order, freq:{}, penalty:0, wrongChecks:0, hints:0, done:false, marks:{}, hinted:{}, phase:skipIntro?"sort":"read"};
   lv.tiles.forEach(function(t,k){ S.place[k]="pool"; S.form[k]=0; S.freq[k]=lw.freq[t.w]||1; });
+  if(window.srCount) window.srCount("game-start-"+lv.id,"鄰近字遊戲-開始關卡 "+lv.id);
   $("scrMap").hidden=true; $("scrLevel").hidden=false;
   hideFb(); renderLevelStatic(); renderTiles(); window.scrollTo(0,0);
 }
@@ -1012,6 +1013,7 @@ var RUN={};
 function levelClear(){
   var stars=S.penalty===0?3:(S.penalty<=2?2:1);
   RUN={stars:stars,gold:false};
+  if(window.srCount){ window.srCount("game-clear-"+S.lv.id,"鄰近字遊戲-過關 "+S.lv.id); window.srCount("game-stars-"+stars,"鄰近字遊戲-過關得 "+stars+" 顆蛋"); }
   showFb("okfb",T("🎉 全部正確！","🎉 All correct!"));
   confetti();
   setTimeout(openBonus,650);
@@ -1034,7 +1036,7 @@ $("bonusSubmit").onclick=function(){
   o.querySelectorAll("label").forEach(function(lab,i){ var it=bq.titles[i], cb=lab.querySelector("input"), right=(cb.checked===it.hit);
     if(!right) allOk=false; cb.disabled=true; lab.classList.add(right?"right":"wrong");
     lab.querySelector(".res").innerHTML='<span class="mk">'+(it.hit?T("✓ 找得到","✓ Found"):T("✗ 找不到","✗ Not found"))+'</span>'+esc(L(it.why)); });
-  o.classList.add("shown"); RUN.gold=allOk;
+  o.classList.add("shown"); RUN.gold=allOk; if(window.srCount) window.srCount("game-bonus-"+(allOk?"gold":"miss"),"鄰近字遊戲-加分題"+(allOk?"得金蛋":"未全對"));
   var ex=$("bonusEx"); ex.innerHTML= allOk ? T("全部判斷正確，獲得金蛋！","All correct — golden egg earned!") : T("有幾篇判斷錯了（紅框），看看說明。","Some answers were off (red) — see the notes."); ex.classList.add("show");
   $("bonusSubmit").hidden=true; $("bonusNext").hidden=false; $("bonusNext").focus();
 };
@@ -1183,5 +1185,16 @@ renderMap();
   label(); new MutationObserver(label).observe(document.body,{attributes:true,attributeFilter:["class"]});
 })();
 </script>
+<script>/* GoatCounter 統計（與其他頁相同做法）：頁面瀏覽＋功能事件；事件前綴 game-；雙軌 p＝不重複使用階段、p-all＝每次都算 */
+function srCount(p,t){ try{ var _e=window.event; if(_e&&(_e.type==="click"||_e.type==="change")&&_e.target&&_e.target.closest){ var _b=_e.target.closest("button,[role=button],.btn,a,input,select,th,label"); if(_b) _b.__srExplicit=_e.timeStamp; } }catch(_x){} var c=function(o){ var n=0;(function f(){ try{ if(window.goatcounter&&window.goatcounter.count){ window.goatcounter.count(o); return; } }catch(e){ return; } if(n++<40) setTimeout(f,250); })(); }; c({path:p,title:t||p,event:true}); c({path:p+'-all',title:(t||p)+'（累計）',event:true,no_session:true}); }
+(function autoTrack(){ var P="game";
+  function nm(el){ return el.getAttribute("data-ev")||el.id||el.getAttribute("name")||el.value||(el.textContent||"").trim().slice(0,24)||el.tagName.toLowerCase(); }
+  function slug(s){ return (String(s).toLowerCase().replace(/\s+/g,"-").replace(/[^a-z0-9\u4e00-\u9fff_-]+/g,"").replace(/^-+|-+$/g,"").slice(0,40))||"x"; }
+  document.addEventListener("click", function(e){ var el=e.target&&e.target.closest?e.target.closest("button,[role=button],.btn"):null; if(!el||el.hasAttribute("data-noauto")||el.__srExplicit===e.timeStamp) return; if(el.closest(".tile,.bin")) return; srCount(P+"-btn-"+slug(nm(el))); }, false);
+})();
+(function countLang(){ var lang=document.body.classList.contains("en")?"en":"zh"; var n=0;(function f(){ if(window.goatcounter&&window.goatcounter.count){window.goatcounter.count({path:"lang-"+lang,title:"介面語言-"+lang,event:true});window.goatcounter.count({path:"lang-"+lang+"-all",title:"介面語言-"+lang+"（累計）",event:true,no_session:true});}else if(n++<40){setTimeout(f,250);} })(); })();
+</script>
+<script>/* 頁面瀏覽路徑正規化：去除 ?lang 等 query */window.goatcounter={path:function(p){try{return location.pathname;}catch(e){return p;}}};</script>
+<script data-goatcounter="https://sr-toolkit.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
