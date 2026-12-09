@@ -419,7 +419,8 @@
       </div>
       <script>/* 台灣時間 data-open 起顯示日期並開啟連結（活動網站）；data-until 起整列隱藏（Flora 11-27） */(function(){ var e=document.getElementById("eggPromo"); if(!e) return; var now=new Date(), d=function(k){ return new Date(e.getAttribute(k)+"T00:00:00+08:00"); };
         if(now>=d("data-until")){ e.hidden=true; return; }
-        if(now>=d("data-open")){ var a=e.querySelector(".eplink"); a.setAttribute("href", e.getAttribute("data-href")); e.querySelector(".epsoon").hidden=true; e.querySelector(".epon").hidden=false; } })();</script>
+        if(now>=d("data-open")){ var a=e.querySelector(".eplink"); a.setAttribute("href", e.getAttribute("data-href")); e.querySelector(".epsoon").hidden=true; e.querySelector(".epon").hidden=false; } /* _eggCnt：GoatCounter 只記首頁「開蛋大吉」點擊（遊戲本身不加統計；Flora 12-09） */
+        var _l=e.querySelector(".eplink"); if(_l) _l.addEventListener("click", function(){ if(_l.getAttribute("href") && window.srCount) window.srCount("index-eggpromo","首頁-開蛋大吉"); }); })();</script>
     </div>
     <div class="art">
       <div class="hero-scene"><svg class="scene" viewBox="0 30 460 266" fill="none" stroke-linecap="round" stroke-linejoin="round" role="group" aria-label="音階金蛋">

@@ -1208,8 +1208,9 @@ function renderProx(node, dst, warn, ctx) {
   var tpl = node.ordered ? p.ordered : p.unordered;
   if (node.ordered && !tpl) { warn.push(DB_LABEL[dst] + (_EN()?": ordered proximity unsupported — using unordered":"：不支援有次序鄰近，改用無次序")); tpl = p.unordered; }
   // 平行鏈接 A NEAR/n B NEAR/n C（未明確括號、同距離同次序）不多包括號；明確括號的巢狀鄰近則保留括號
-  var sameA = node.a && node.a.t === "prox" && node.a.dist === node.dist && node.a.ordered === node.ordered && !node.a._grp;
-  var sameB = node.b && node.b.t === "prox" && node.b.dist === node.dist && node.b.ordered === node.ordered && !node.b._grp;
+  /* _proxFlat：距離不同也用平行鏈接，A NEAR/2 B NEAR/3 C 不再包成 ((A NEAR/2 B) NEAR/3 C)（Flora 12-09）；左側即使明確加了括號 ((A NEAR/2 B) NEAR/3 C) 也攤平（由左至右運算，意思相同）；右側括號 A NEAR (B NEAR C) 或有／無次序不同時仍保留括號 */
+  var sameA = node.a && node.a.t === "prox" && node.a.ordered === node.ordered;
+  var sameB = node.b && node.b.t === "prox" && node.b.ordered === node.ordered && !node.b._grp;
   var a = sameA ? render(node.a, dst, warn, ctx) : parenP(node.a, render(node.a, dst, warn, ctx));
   var b = sameB ? render(node.b, dst, warn, ctx) : parenP(node.b, render(node.b, dst, warn, ctx));
   if (!a.trim()) return b; if (!b.trim()) return a;

@@ -789,6 +789,9 @@ table.pico thead th:hover, table.pico thead th:focus-within, table.pico thead th
 /* 問題/策略之間：OR 淡綠膠囊 */
 .ccgor{display:inline-flex;align-items:center;align-self:center;padding:2px 10px;border-radius:999px;background:#E1F5EE;color:#0F6E56;font-size:11.5px;font-weight:700}
 </style>
+<style id="phFocusStyle">/* _phFocus：點進表格輸入格時，灰色範例（placeholder）立即消失，不必等到打字（Flora 12-09） */
+table.pico textarea:focus::placeholder, table.pico input:focus::placeholder{color:transparent !important}
+</style>
 </head>
 <body>
 <header class="sh">
@@ -1966,8 +1969,9 @@ function renderProx(node, dst, warn, ctx) {
   var tpl = node.ordered ? p.ordered : p.unordered;
   if (node.ordered && !tpl) { warn.push(DB_LABEL[dst] + "：不支援有次序鄰近，改用無次序 · ordered proximity -> unordered"); tpl = p.unordered; }
   // 平行鏈接 A NEAR/n B NEAR/n C（未明確括號、同距離同次序）不多包括號；明確括號的巢狀鄰近則保留括號
-  var sameA = node.a && node.a.t === "prox" && node.a.dist === node.dist && node.a.ordered === node.ordered && !node.a._grp;
-  var sameB = node.b && node.b.t === "prox" && node.b.dist === node.dist && node.b.ordered === node.ordered && !node.b._grp;
+  /* _proxFlat：距離不同也用平行鏈接，A NEAR/2 B NEAR/3 C 不再包成 ((A NEAR/2 B) NEAR/3 C)（Flora 12-09）；左側即使明確加了括號 ((A NEAR/2 B) NEAR/3 C) 也攤平（由左至右運算，意思相同）；右側括號 A NEAR (B NEAR C) 或有／無次序不同時仍保留括號 */
+  var sameA = node.a && node.a.t === "prox" && node.a.ordered === node.ordered;
+  var sameB = node.b && node.b.t === "prox" && node.b.ordered === node.ordered && !node.b._grp;
   var a = sameA ? render(node.a, dst, warn, ctx) : parenP(node.a, render(node.a, dst, warn, ctx));
   var b = sameB ? render(node.b, dst, warn, ctx) : parenP(node.b, render(node.b, dst, warn, ctx));
   if (!a.trim()) return b; if (!b.trim()) return a;
@@ -3720,7 +3724,7 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
   /* 「//」註記：該行 // 之後為註記，不放進檢索式；整行註記則略過（Flora 11-18） */
   function _cmtStrip(t){ return String(t||"").split(/\r?\n/).map(function(l){ return /(^|\s)\/\//.test(l) ? l.replace(/(^|\s)\/\/.*$/,"").replace(/\s+$/,"") : l; }).filter(function(l,i,a){ return l.trim()!=="" || !/(^|\s)\/\//.test(String(t||"").split(/\r?\n/)[i]||""); }).join("\n"); }
   function _cmtStripRow(r){ if(!r) return r; var o={}; Object.keys(r).forEach(function(k){ var v=r[k]; if(k==="label"||k==="level") o[k]=v; else if(typeof v==="string") o[k]=_cmtStrip(v).trim(); else if(v && typeof v==="object" && !Array.isArray(v)){ var w={}; Object.keys(v).forEach(function(x){ w[x]=typeof v[x]==="string"?_cmtStrip(v[x]).trim():v[x]; }); o[k]=w; } else o[k]=v; }); return o; }
-  function _cvIsNote(l){ l=String(l||""); return /^[ \t\u3000]+\S/.test(l) || /^\s*[└├│•▪◦→]/.test(l) || /^\s*[-–>]\s+\S/.test(l); }
+  function _cvIsNote(l){ l=String(l||""); if(/^[\s　()（）]*(?:AND|OR|NOT)[\s　()（）]*$/i.test(l)) return false;   /* _cvOpLine：運算子行即使縮排也照常生效（Flora 12-09） */ return /^[ \t\u3000]+\S/.test(l) || /^\s*[└├│•▪◦→]/.test(l) || /^\s*[-–>]\s+\S/.test(l); }
   function _cvDropNotes(t){   /* 縮排行：上位詞標「不含狹義詞」→ 未被涵蓋，照常納入（去掉縮排與符號）；否則已被上位詞展開涵蓋 → 略過（Flora 11-18） */
     var pNo=false; return _cmtStrip(t).split(/\r?\n/).map(function(l){
       if(!_cvIsNote(l)){ pNo=/[（(]\s*(?:不含[^)）]{0,12}|不狹[義詞]{0,2}|no[\s-]?exp\w*)\s*[)）]/i.test(l); return l; }
@@ -6539,7 +6543,7 @@ th.cvhead[data-vocab="mesh"] .colclr{right:26px}
 <script id="cvNoteViewScript">
 (function(){
   var NOEXP=/[（(]\s*(?:不含[^)）]{0,12}|不狹[義詞]{0,2}|no[\s-]?exp\w*)\s*[)）]/i;
-  function isNote(l){ return /^[ \t\u3000]+\S/.test(l) || /^\s*[└├│•▪◦→]/.test(l) || /^\s*[-–>]\s+\S/.test(l); }
+  function isNote(l){ if(/^[\s　()（）]*(?:AND|OR|NOT)[\s　()（）]*$/i.test(l)) return false; return /^[ \t\u3000]+\S/.test(l) || /^\s*[└├│•▪◦→]/.test(l) || /^\s*[-–>]\s+\S/.test(l); }
   function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
   function cm(l){ var m=l.match(/(^|\s)(\/\/.*)$/); return m ? {a:l.slice(0,l.length-m[2].length), c:m[2]} : null; }
   function build(v, cv){ var pNo=false, any=false, h=String(v||"").split(/\r?\n/).map(function(l){
