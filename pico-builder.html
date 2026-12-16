@@ -3249,7 +3249,14 @@ if (typeof module !== "undefined" && module.exports) {
   var _meshFailed=false;
   function _meshFail(){ if(_meshFailed) return; _meshFailed=true; srAlert(isEn()?"Couldn’t reach the NLM MeSH service after several retries (network/CORS, or NLM is busy). Terms marked ✗ may just be unchecked — try verifying again later.":"多次重試後仍無法連線 NLM MeSH 詞庫（網路／CORS 限制，或 NLM 暫時忙碌）。標 ✗ 的詞可能只是沒查到，請稍後再按一次查核。"); }
   function _meshEditCell(tr){ var td=_meshTa(tr).closest("td"); var mv=td&&td.querySelector(".mview"); if(mv) mv.style.display="none"; _meshTa(tr).style.display=""; }
-  function _renderMeshCell(tr){
+  /* _meshOk：驗證過後，任一格重新查核完成就重算盾牌；所有 MeSH 格都在查核檢視且全部 ✓ 時盾牌轉綠（Flora 12-16） */
+  function _meshRecalc(){ var n=0, bad=false;
+    Array.prototype.slice.call(picoBody.querySelectorAll("tr")).forEach(function(tr){ var rec=tr._get&&tr._get(); if(!rec||!(rec.mesh||"").trim()) return;
+      var ta=_meshTa(tr), td=ta&&ta.closest("td"), mv=td&&td.querySelector(".mview"); if(!mv||mv.style.display==="none"){ bad=true; return; }
+      Array.prototype.slice.call(mv.querySelectorAll(".mi")).forEach(function(ic){ if(ic.classList.contains("ok")) n++; else if(ic.classList.contains("entry")||ic.classList.contains("none")||ic.textContent==="…") bad=true; }); });
+    var ok=!bad&&n>0; if(ok&&_meshDirty) _meshSetDirty(false); _meshShield(ok); }
+  function _renderMeshCell(tr){ var _p=_renderMeshCell0(tr); _p.then(function(){ if(_meshValidated) _meshRecalc(); }); return _p; }
+  function _renderMeshCell0(tr){
     var ta=_meshTa(tr), td=ta.closest("td"), mv=td&&td.querySelector(".mview"); if(!mv) return Promise.resolve([]);
     /* _mvNote：縮排（下位詞筆記）的行也查核，縮排顯示；不放進檢索式的以灰字顯示（Flora 11-25）；「//」註記仍不查核 */
     var _keep={}; _cvDropNotes(ta.value||"").split(/\n/).forEach(function(x){ x=x.trim(); if(x) _keep[x]=1; });
@@ -3326,6 +3333,9 @@ if (typeof module !== "undefined" && module.exports) {
       : '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 3 L19 6 V11 c0 4.5 -3 7.5 -7 9 c-4 -1.5 -7 -4.5 -7 -9 V6 Z" fill="currentColor"/><path d="M10 10.3 L14 14.3 M14 10.3 L10 14.3" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>';
   }
   picoBody.addEventListener("input", function(e){ if(_meshValidated && e.target && e.target.dataset && e.target.dataset.kind==="mesh") _meshSetDirty(true); });
+  /* _meshOk：驗證過後編輯 MeSH 格，離開格子即重新查核該格（並重算盾牌） */
+  picoBody.addEventListener("focusout", function(e){ var t=e.target; if(!_meshValidated||!t||!t.dataset||t.dataset.kind!=="mesh") return; var tr=t.closest("tr");
+    setTimeout(function(){ if(document.activeElement===t||!tr||!tr.isConnected) return; if((t.value||"").trim()) _renderMeshCell(tr); else _meshRecalc(); }, 150); });
   (function(){ var bt=$("#meshVerifyHd"); if(bt) bt.onclick=function(e){ if(e&&e.stopPropagation) e.stopPropagation(); srCount&&srCount("pico-mesh-verify","PICO-驗證MeSH"); _meshVerifyAll(); }; })();
   /* MeSH 表頭的 NCBI API key（選填）：MeSH 查驗也會用到 E-utilities；與 PubMed 卡片的輸入框共用同一個值（srKey） */
   (function(){ var bt=$("#meshKeyHd"); if(!bt) return; var pop=null;
@@ -3509,7 +3519,8 @@ function befPluralOf(w){
     var low=w.toLowerCase();
     if(befIsAbbrev(low,w)) return w;
     var r=befStem(low);
-    return (r.length>=6 || (r.length===5 && r!==low)) ? r+"*" : low;
+    if(r===low && r.length>=6 && /s$/.test(r) && !/(ss|us|is)$/.test(r)) r=r.slice(0,-1);   /* _trunc5s：sports→sport*（Flora 12-15） */
+    return (low.length>=5) ? r+"*" : low;   /* _trunc5：5 個字母以上一律切截（sport→sport*），4 個字母以內不切（Flora 12-15） */
   }
   function befTruncate(term){   // 回傳陣列：[詞] 或 [詞, 自動複數]；片語逐字切截（同鄰近字組合器的字根規則），不補複數
     var t=String(term||"").trim();
@@ -7287,20 +7298,69 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
   /* 列刪除／移動／新增時：自訂組合的 L 編號跟著重新對應；刪除的概念從組合中移除（整批換掉表格時不處理） */
   var prevRows=Array.prototype.slice.call(body.querySelectorAll("tr"));
   var wantClear=0, _wc=function(e){ if(e.target&&e.target.closest&&e.target.closest("#clearBtn,#exBtn,#exBtn2") && (e.type==="click"||e.key==="Enter"||e.key===" ")) wantClear=Date.now(); }; document.addEventListener("click",_wc,true); document.addEventListener("keydown",_wc,true);
-  function dropTok(line, re){ return line.replace(new RegExp("\\s*\\b(?:AND\\s+NOT|AND|OR|NOT)\\s+"+re,"gi"),"").replace(new RegExp(re+"\\s+(?:AND\\s+NOT|AND|OR|NOT)\\b\\s*","gi"),"").replace(new RegExp(re,"g"),"").replace(/\(\s*\)/g,"").trim(); }
+  /* _ccRemap2：刪除列時以「詞元」移除概念與相鄰運算子（含括號內），清掉多餘括號與落單的 AND／OR／NOT；
+     組合變空的行移除、引用它的 R 一併處理並重新編號；表格下方列出變動供確認（Flora 12-16） */
+  var _ccOpRe=/^(?:AND\s+NOT|AND|OR|NOT)$/i;
+  function _ccToks(s){ return String(s||"").match(/\(|\)|\bAND\s+NOT\b|\bAND\b|\bOR\b|\bNOT\b|[^\s()]+/gi)||[]; }
+  function _ccJoin(a){ return a.join(" ").replace(/\(\s+/g,"(").replace(/\s+\)/g,")").trim(); }
+  function dropTok(line, P, warn){
+    var t=_ccToks(line), i, ch=true;
+    while((i=t.indexOf(P))>=0){
+      var pv=t[i-1], nx=t[i+1];
+      if(pv && _ccOpRe.test(pv)) t.splice(i-1,2);
+      else if(nx && _ccOpRe.test(nx)){ if(/NOT/i.test(nx) && warn) warn.not=true; t.splice(i,2); }
+      else t.splice(i,1);
+    }
+    while(ch){ ch=false;
+      for(i=0;i<t.length;i++){
+        var a=t[i], b=t[i+1], p=t[i-1];
+        if(a==="(" && b===")"){ t.splice(i,2); ch=true; break; }
+        if(_ccOpRe.test(a) && (i===0 || p==="(" || b===undefined || b===")" || _ccOpRe.test(b))){ t.splice(i,1); ch=true; break; }
+        if(a==="(" && t[i+2]===")" && b && b!=="(" && !_ccOpRe.test(b)){ t.splice(i+2,1); t.splice(i,1); ch=true; break; }
+      }
+      if(!ch && t[0]==="(" && t[t.length-1]===")"){ var d=0, outer=true; for(i=0;i<t.length-1;i++){ if(t[i]==="(") d++; else if(t[i]===")"){ d--; if(d===0){ outer=false; break; } } } if(outer){ t=t.slice(1,-1); ch=true; } }
+    }
+    return _ccJoin(t);
+  }
+  var _ccNote=null;
+  function _ccNoteBox(){ if(_ccNote) return _ccNote; _ccNote=document.createElement("div"); _ccNote.className="ccrmnote"; _ccNote.hidden=true;
+    _ccNote.style.cssText="margin:8px 0 2px;font-size:13px;line-height:1.6;color:#c0392b;position:relative;padding-right:22px";
+    var host=ta.closest(".ccwrap"); host=host&&host.parentNode; if(host&&host.parentNode) host.parentNode.insertBefore(_ccNote, host.nextSibling); else box.appendChild(_ccNote);
+    ta.addEventListener("input",function(e){ if(e.isTrusted && _ccNote) _ccNote.hidden=true; });
+    return _ccNote; }
+  function _ccShowNote(lines){ var nb=_ccNoteBox(); if(nb.hidden) nb.textContent=""; else if(nb.lastChild) nb.lastChild.style.marginBottom="6px";   /* 連續刪除：說明累加 */
+    if(!nb.firstChild){ var x=document.createElement("button"); x.type="button"; x.textContent="×"; x.setAttribute("aria-label",T("關閉","Close")); x.style.cssText="position:absolute;top:0;right:0;border:0;background:none;color:#9AA5AB;font-size:16px;cursor:pointer;line-height:1"; x.onclick=function(){ nb.hidden=true; }; nb.appendChild(x); }
+    lines.forEach(function(l,k){ var d=document.createElement("div"); if(k===0) d.style.fontWeight="700"; else d.style.paddingLeft="1em"; d.textContent=l; nb.appendChild(d); });
+    nb.hidden=false; }
+  function _ccRowName(tr){ var r=null; try{ r=tr._get&&tr._get(); }catch(_){} if(!r) return ""; var n=String(r.label||"").trim(); if(n==="?") n=""; if(!n) n=String(r.zh||"").split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean)[0]||""; return n; }
   function remap(){
     var now=Array.prototype.slice.call(body.querySelectorAll("tr")), keep=prevRows.filter(function(tr){ return now.indexOf(tr)>=0; });
-    var old=prevRows; prevRows=now; if(!keep.length){ if(wantClear && Date.now()-wantClear<3000){ wantClear=0; GX={groups:[{name:"",items:[],lv:{}}]}; SC.cache={}; SC.msg=""; SC.err=false; SC.act=""; if(ta.value){ ta.value=""; lastWritten=""; ta.dispatchEvent(new Event("input",{bubbles:true})); } render(); } return; }   /* 清空表格或載入範例：自訂組合一併清除 */
-    var map={}, changed=false; old.forEach(function(tr,i){ var j=now.indexOf(tr); map[i+1]=j>=0?j+1:0; if(map[i+1]!==i+1) changed=true; });
+    var old=prevRows; prevRows=now; if(!keep.length){ if(wantClear && Date.now()-wantClear<3000){ wantClear=0; GX={groups:[{name:"",items:[],lv:{}}]}; SC.cache={}; SC.msg=""; SC.err=false; SC.act=""; if(_ccNote) _ccNote.hidden=true; if(ta.value){ ta.value=""; lastWritten=""; ta.dispatchEvent(new Event("input",{bubbles:true})); } render(); } return; }   /* 清空表格或載入範例：自訂組合一併清除 */
+    var map={}, changed=false, gone=[]; old.forEach(function(tr,i){ var j=now.indexOf(tr); map[i+1]=j>=0?j+1:0; if(map[i+1]!==i+1) changed=true; if(j<0) gone.push({n:i+1, name:_ccRowName(tr)}); });
     if(!changed || !/\bL\d+/i.test(ta.value)) return;
-    var lines=String(ta.value).split(/\r?\n/), out=[], rmap={}, n=0;
-    lines.forEach(function(line,idx){ if(!line.trim()){ return; }
-      var t=line.replace(/\bL(\d+)((?:@L?V?[0-3])?)\b/gi,function(m,k,sfx){ var v=map[+k]; if(v===undefined) return m; return v?("L"+v+sfx):"\u0002"; });
-      t=dropTok(t,"\u0002");
-      if(t && !/^(?:AND|OR|NOT)\b/i.test(t)){ n++; rmap[idx+1]=n; out.push(t); } else rmap[idx+1]=0; });
-    out=out.map(function(t){ return dropTok(t.replace(/\bR(\d+)\b/gi,function(m,k){ var v=rmap[+k]; return v?("R"+v):(v===0?"\u0003":m); }),"\u0003"); }).filter(Boolean);
-    if(out.length && /^R\d+$/i.test(out[out.length-1])) out.pop();   /* 只剩一個問題/策略時，最後的 R1 不需要 */
+    var P="\u0002", L=[];
+    String(ta.value).split(/\r?\n/).forEach(function(line,idx){ if(!line.trim()) return; L.push({no:idx+1, orig:line.trim(), w:{}, cur:line.replace(/\bL(\d+)((?:@L?V?[0-3])?)\b/gi,function(m,k,sfx){ var v=map[+k]; if(v===undefined) return m; return v?("L"+v+sfx):P; })}); });
+    var used=gone.filter(function(g){ return new RegExp("\\bL"+g.n+"(?:@L?V?[0-3])?\\b","i").test(ta.value); });
+    L.forEach(function(o){ if(o.cur.indexOf(P)>=0) o.cur=dropTok(o.cur,P,o.w); });
+    var dead={}, more=true;
+    while(more){ more=false; L.forEach(function(o){ if(!dead[o.no] && !o.cur){ dead[o.no]=1; more=true; } });
+      if(more) L.forEach(function(o){ if(dead[o.no]||!o.cur) return; var c=o.cur.replace(/\bR(\d+)\b/gi,function(m,k){ return dead[+k]?P:m; }); if(c!==o.cur) o.cur=dropTok(c,P,o.w); }); }
+    var live=L.filter(function(o){ return !dead[o.no]; }), rmap={}; live.forEach(function(o,i){ rmap[o.no]=i+1; });
+    live.forEach(function(o){ o.cur=o.cur.replace(/\bR(\d+)\b/gi,function(m,k){ return rmap[+k]?("R"+rmap[+k]):m; }); });
+    var out=live.map(function(o){ return o.cur; });
+    if(out.length && /^R\d+$/i.test(out[out.length-1])){ out.pop(); live.pop(); }   /* 只剩一個問題/策略時，最後的 R1 不需要 */
     var nv=out.join("\n"); if(nv!==ta.value){ ta.value=nv; ta.dispatchEvent(new Event("input",{bubbles:true})); }
+    if(!used.length) return;   /* 只是移動列（或刪除未使用的概念）：只改編號，不另說明 */
+    var msg=[T("已刪除概念 ","Deleted concept ")+used.map(function(g){ return "L"+g.n+(g.name?("「"+g.name+"」"):""); }).join(T("、",", "))+T("，自訂組合已同步更新，請確認：",". The custom combination was updated — please check:")];
+    L.forEach(function(o){ var nn=rmap[o.no], o2=o.orig.replace(/\s+/g," ");
+      if(dead[o.no]) msg.push(T("原 R"+o.no+"「"+o2+"」已變成空的組合，已移除","Former R"+o.no+" “"+o2+"” became empty and was removed"));
+      else if(nn && o.cur!==o2 && o.cur.indexOf(P)<0 && /\bL\d|\bR\d/i.test(o2) && o2.replace(/\bL\d+|\bR\d+/gi,"#")!==o.cur.replace(/\bL\d+|\bR\d+/gi,"#")) msg.push("R"+nn+T("：「"+o2+"」→「"+o.cur+"」",": “"+o2+"” → “"+o.cur+"”"));
+      if(nn && o.w.not) msg.push(T("⚠ R"+nn+"：NOT 前面的概念被刪除，原本要排除的概念現在變成直接納入，請確認","⚠ R"+nn+": the concept before NOT was deleted, so the term it excluded is now included — please check"));
+    });
+    var seen={}; live.forEach(function(o){ var k=o.cur.toLowerCase().replace(/\s+/g," "); (seen[k]=seen[k]||[]).push(rmap[o.no]); });
+    Object.keys(seen).forEach(function(k){ var a=seen[k]; if(a.length>1) msg.push(T("R"+a.join("、R")+" 內容相同（"+live.filter(function(o){return rmap[o.no]===a[0];})[0].cur+"），可刪除重複的行","R"+a.join(", R")+" are identical — you can remove the duplicates")); });
+    if(!out.length) msg.push(T("所有組合都已變空，產生時將依預設（各概念 AND）","All combinations became empty; the default (all concepts ANDed) will be used"));
+    _ccShowNote(msg);
   }
   new MutationObserver(function(){ remap(); }).observe(body,{childList:true});
   /* 表格或文字變動時同步 */

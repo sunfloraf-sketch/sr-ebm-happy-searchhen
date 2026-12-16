@@ -354,7 +354,7 @@
         <li><b>泛用詞那堆可拿掉：</b>整堆只有 disease、disorder、dysfunction、patient 這類泛用詞，或夾在中間的治療／情境用語（therapy、treatment、related），詞堆上方會建議「移除」或「合併」。</li>
         <li><b>可直接貼檢索式：</b>(GDM OR "gestational diabetes mellitus" OR "gestational diabetes"…)，將依大寫 OR 拆成一行一詞。</li>
         <li><b>結構混合時分組：</b>同時有兩詞（critical care）與三詞（respiratory care unit）的情況時，會多一張「二堆＋三堆（分組）」：兩組各自分堆再 OR 合併。</li>
-        <li><b>短字不切截、自動補複數：</b>切截後不足 5 個字母（vein、line、cath）就不切，避免 cath* 這類切太前面；4 個字母以內的字自動補複數。</li>
+        <li><b>短字不切截、自動補複數：</b>4 個字母以內的字（vein、line、cath）不切截，並自動補複數；5 個字母以上一律切截（sport → sport*、tumor → tumor*）。</li>
       </ul>
       <ul class="blk" data-en>
         <li><b>Core words must recur:</b> only words found in 2+ lines go into the stacks.</li>
@@ -365,7 +365,7 @@
         <li><b>A generic stack can go:</b> if a whole stack is just generic words (disease, disorder, dysfunction, patient) or treatment/context words in the middle (therapy, treatment, related), a suggestion above the stacks offers “Remove” or “Merge”.</li>
         <li><b>Paste a search string:</b> (GDM OR "gestational diabetes mellitus" OR "gestational diabetes"…) is split by uppercase OR into one term per line.</li>
         <li><b>Mixed structures → groups:</b> with both 2-word (critical care) and 3-word (respiratory care unit) terms, an extra “2 + 3 stacks (grouped)” option appears: each group is stacked separately, then OR-ed.</li>
-        <li><b>Short words: no truncation, plural added:</b> if truncation would leave fewer than 5 letters (vein, line, cath) the word is kept whole, so nothing like cath* is produced; words of 4 letters or fewer get a plural added.</li>
+        <li><b>Short words: no truncation, plural added:</b> words of 4 letters or fewer (vein, line, cath) are kept whole and get a plural added; words of 5 letters or more are always truncated (sport → sport*, tumor → tumor*).</li>
       </ul>
     </details></div>
   </aside>
@@ -637,7 +637,8 @@ function prefixGroups(norms){
 function termsFor(prefix, members){
   if(members.length>1 && prefix.length>=5 && members.map(function(m){return m.toLowerCase();}).indexOf(prefix)>=0) return [prefix+"*"];
   var r=stem(prefix);
-  if(r.length>=6 || (r.length===5 && r!==prefix)) return [r+"*"];   // 5 個字母且沒去字尾的字（units、renal）不切
+  if(r===prefix && r.length>=6 && /s$/.test(r) && !/(ss|us|is)$/.test(r)) r=r.slice(0,-1);   /* _trunc5s：sports→sport*（Flora 12-15） */
+  if(prefix.length>=5) return [r+"*"];   /* _trunc5：5 個字母以上一律切截（sport→sport*），4 個字母以內不切（Flora 12-15） */
   var out=[]; members.forEach(function(m){ m=m.toLowerCase(); if(out.indexOf(m)<0) out.push(m); });
   return out.length?out:[prefix];
 }

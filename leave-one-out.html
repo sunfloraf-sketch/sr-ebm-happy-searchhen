@@ -385,7 +385,13 @@
         <span class="keybox"><input type="password" id="apikey" autocomplete="off" spellcheck="false" placeholder="—" data-lpignore="true" data-1p-ignore><button type="button" id="keyShow" class="keyshow" aria-pressed="false" aria-controls="apikey" aria-label="顯示 API key / Show API key" title="顯示 / Show"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
         <a class="keylink" href="https://account.ncbi.nlm.nih.gov/settings/" target="_blank" rel="noopener" data-tip-zh="登入 NCBI 帳號 → 帳號設定（Account Settings）→ API Key Management → Create an API Key。免費；key 只用來計算查詢次數，本網站不會儲存。" data-tip-en="Sign in to NCBI → Account Settings → API Key Management → Create an API Key. Free; the key only counts your requests and this site never stores it." title="登入 NCBI 帳號 → 帳號設定 → API Key Management → Create an API Key"><span data-zh>申請 API key ↗</span><span data-en>Get an API key ↗</span></a>
       </div>
+      <div id="scopusWrap" class="keyrow" style="display:none">
+        <label for="scopuskey"><span data-zh>Scopus API key（選填，填了就自動取得筆數）</span><span data-en>Scopus API key (optional — enables automatic counts)</span></label>
+        <span class="keybox"><input type="password" id="scopuskey" autocomplete="off" spellcheck="false" placeholder="—" data-lpignore="true" data-1p-ignore><button type="button" id="scopusKeyShow" class="keyshow" aria-pressed="false" aria-controls="scopuskey" aria-label="顯示 API key / Show API key" title="顯示 / Show"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+        <a class="keylink" href="https://dev.elsevier.com/apikey/manage" target="_blank" rel="noopener" data-tip-zh="以 Elsevier 帳號登入 Elsevier Developer Portal → I want an API Key → Create API Key。網站欄位填本網站網址；key 只在這一頁的記憶體使用，本網站不會儲存。" data-tip-en="Sign in to the Elsevier Developer Portal → I want an API Key → Create API Key. Enter this site’s address as the website; the key is only held in this page’s memory and is never stored." title="Elsevier Developer Portal → Create API Key"><span data-zh>申請 API key ↗</span><span data-en>Get an API key ↗</span></a>
+      </div>
     </div>
+    <div class="keynote" id="scopusNote" style="display:none"><span data-zh>Scopus API key：需在有訂閱 Scopus 的網路（如校園網路）使用；並請在 Elsevier 的 API key 設定頁把本網站網域 sunfloraf-sketch.github.io 加入授權網域，瀏覽器才能直接取得筆數。不會保存，重新整理需重新輸入。未填 key 時為手動模式。</span><span data-en>Scopus API key: use it on a network that subscribes to Scopus (e.g. on campus), and add this site’s domain sunfloraf-sketch.github.io to the key’s authorised domains in Elsevier’s API key settings so the browser can fetch counts. Not saved; re-enter after reloading. Without a key, manual mode applies.</span></div>
     <div class="keynote" id="keyNote"><span data-zh>NCBI API key：課堂、工作坊等多人共用同一網路時，查詢容易被 NCBI 限速而失敗，建議每人輸入自己的 key（免費）；不會保存，重新整理需重新輸入。</span><span data-en>NCBI API key: in classrooms or workshops where many people share one network, NCBI may throttle requests — each person entering their own (free) key helps. Not saved; re-enter after reloading.</span></div>
     <div class="modenote" id="modeNote"></div>
   </div>
@@ -762,17 +768,30 @@ function analyse(){
 function fillDb(){
   var sel=document.getElementById("db"), cur=sel.value;
   sel.innerHTML="";
-  DBS.forEach(function(k){ var o=document.createElement("option"); o.value=k; o.textContent=DB_LABEL[k]+(k==="pubmed"?T("（自動取得筆數）"," (auto counts)"):""); sel.appendChild(o); });
+  DBS.forEach(function(k){ var o=document.createElement("option"); o.value=k; o.textContent=DB_LABEL[k]+(k==="pubmed"?T("（自動取得筆數）"," (auto counts)"):k==="scopus"?T("（填 API key 可自動取得筆數）"," (auto counts with an API key)"):""); sel.appendChild(o); });
   if(cur) sel.value=cur;
 }
+// 自動取得筆數：PubMed，或 Scopus 且已填 API key
+function scopusKey(){ var e=document.getElementById("scopuskey"); return e?e.value.trim():""; }
+function isAuto(db){ db=db||curDb(); return db==="pubmed"||(db==="scopus"&&!!scopusKey()); }
+function autoName(db){ return (db||curDb())==="scopus"?"Scopus":"PubMed"; }
 function syncMode(){
-  var pm=curDb()==="pubmed";
-  document.getElementById("keyWrap").style.display=pm?"flex":"none";
+  var db=curDb(), pm=isAuto(db), sc=db==="scopus";
+  document.getElementById("keyWrap").style.display=db==="pubmed"?"flex":"none";
+  document.getElementById("keyNote").style.display=db==="pubmed"?"":"none";
+  document.getElementById("scopusWrap").style.display=sc?"flex":"none";
+  document.getElementById("scopusNote").style.display=sc?"":"none";
   document.getElementById("runBtn").textContent=pm?T("產生並取得筆數 →","Build & fetch counts →"):T("產生檢索式 →","Build search strings →");
   document.getElementById("modeNote").classList.toggle("warnred",!pm);
-  document.getElementById("modeNote").textContent=pm
+  document.getElementById("modeNote").textContent=(sc&&pm)
+    ? T("Scopus：用 Scopus Search API 逐一取得筆數，每次請求間隔約 0.2 秒。點表格中的筆數會複製該版檢索式，筆數也可手動修改。",
+        "Scopus: counts are fetched one by one via the Scopus Search API, about 0.2 s apart. Clicking a count copies that search string; counts can also be edited by hand.")
+    : pm
     ? T("PubMed：用 E-utilities（esearch）逐一取得筆數，每次請求間隔約 0.4 秒（有 API key 約 0.15 秒）。點表格中的筆數會複製該版檢索式，筆數也可手動修改。",
         "PubMed: counts are fetched one by one via E-utilities (esearch), about 0.4 s apart (0.15 s with an API key). Clicking a count copies that search string; counts can also be edited by hand.")
+    : sc
+    ? T("⚠ 尚未填入 Scopus API key，目前為手動模式：點表格中的筆數格會複製該版檢索式，貼到 Scopus 執行後，把筆數填回同一格，獨有貢獻會即時計算。",
+        "⚠ No Scopus API key yet, so manual mode applies: clicking a count cell copies that search string; run it in Scopus and type the count into the same cell — the unique column updates as you type.")
     : T("⚠ 此資料庫無法自動取得筆數：點表格中的筆數格會複製該版檢索式，貼到資料庫執行後，把筆數填回同一格，獨有貢獻會即時計算。",
         "⚠ Counts can’t be fetched for this database: clicking a count cell copies that search string; run it in the database and type the count into the same cell — the unique column updates as you type.");
   renderConceptLabels();
@@ -826,7 +845,7 @@ function refreshFromInput(){
   var qs=allQs();
   var miss=qs.filter(function(q){ return counts[q]==null; }).length;
   if(miss && DONE_N){ DONE_N=null; renderResults(); }
-  setStatus(miss?(P.db==="pubmed"
+  setStatus(miss?(isAuto(P.db)
     ? T("策略已更新；還有 <b>"+miss+"</b> 版沒有筆數，按「產生並取得筆數」取得。","Strategy updated; <b>"+miss+"</b> strings have no count yet — press “Build & fetch counts”.")
     : T("策略已更新；還有 <b>"+miss+"</b> 版待填筆數。","Strategy updated; <b>"+miss+"</b> counts still to enter.")):"");
 }
@@ -940,7 +959,7 @@ function renderResults(){
     '<div class="fullq"><div class="fqh"><span class="fqlabel">'+T("完整檢索策略：","Full search strategy:")+'</span>'
     +'<span class="fqc">'+cntCell(P.qTotal)+'</span></div>'
     +'<pre id="fullPre">'+totalHtml()+'</pre>'+((meta[P.qTotal]&&meta[P.qTotal].warn)?'<div class="fqwarn">'+esc(meta[P.qTotal].warn)+'</div>':'')+'</div>'
-    +(P.db!=="pubmed"?'<div class="restot">'+genMsg()+'</div>':(DONE_N?'<div class="restot">'+doneMsg()+'</div>':''));
+    +(!isAuto(P.db)?'<div class="restot">'+genMsg()+'</div>':(DONE_N?'<div class="restot">'+doneMsg()+'</div>':''));
   var multi=P.concepts.length>1;
   var TW='<span class="tw">'+T("測試詞","test term")+'</span>';   // 欄位名稱中的［測試詞］：特殊樣式，與一般文字區隔
   function th(key,label,cls,tip){ var on=SORT.k===key; return '<th class="'+(cls||"")+(on?' on':'')+'"><button class="sortb" data-noauto onclick="sortBy(\''+key+'\')"'+(tip?' title="'+esc(tip)+'"':'')+'>'+label+'<i>'+(on?(SORT.d<0?'▼':'▲'):'')+'</i></button></th>'; }
@@ -955,7 +974,7 @@ function renderResults(){
   h.push('</tbody></table></div>');
   var zh=["點擊特定欄位標題可排序","點擊特定列可在完整檢索策略中標出該詞"],
       en=["Click a column heading to sort","Click a row to mark the term in the full strategy"];
-  var refBtn=P.db==="pubmed"?'<button type="button" class="refetch" data-noauto onclick="refetchPubMed()" title="'+T("有缺漏或失敗的版本時只補抓那些；全部都有筆數時整批重新檢索","Fetches only missing or failed strings; if all have counts, re-searches everything")+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>'+T("重新檢索 PubMed","Re-search PubMed")+'</button>':'';
+  var refBtn=isAuto(P.db)?'<button type="button" class="refetch" data-noauto onclick="refetchPubMed()" title="'+T("有缺漏或失敗的版本時只補抓那些；全部都有筆數時整批重新檢索","Fetches only missing or failed strings; if all have counts, re-searches everything")+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>'+T("重新檢索 "+autoName(P.db),"Re-search "+autoName(P.db))+'</button>':'';
   h.push('<div class="tfoot"><ul class="tnote">'+(isEn()?en:zh).map(function(s){ return '<li>'+esc(s)+'</li>'; }).join("")+'</ul>'+refBtn+'</div>');
   document.getElementById("resTable").innerHTML=h.join("");
   bindCnt(document.getElementById("resPanel"));
@@ -1045,7 +1064,7 @@ function runAll(){
   document.getElementById("resPanel").style.display="";
   SORT={k:"u",d:-1}; SELA=null; HOVA=null;
   renderResults();
-  if(P.db==="pubmed") fetchAll(all); else setStatus("");
+  if(isAuto(P.db)) fetchAll(all); else setStatus("");
 }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
 async function esearch(q,key,signal){
@@ -1069,35 +1088,57 @@ async function esearch(q,key,signal){
   }
   throw new Error(T("請求過於頻繁，請稍後再試","Rate limited — try again shortly"));
 }
+// Scopus Search API：只取總筆數（count=1、只要 dc:identifier）。apiKey 放在網址參數，避免自訂標頭觸發 CORS 預檢。
+var SCOPUS_API="https://api.elsevier.com/content/search/scopus";
+async function scopusSearch(q,key,signal){
+  var u=SCOPUS_API+"?"+new URLSearchParams({query:q,count:"1",field:"dc:identifier",httpAccept:"application/json",apiKey:key}).toString();
+  for(var attempt=0;attempt<4;attempt++){
+    var res=await fetch(u,{method:"GET",signal:signal,headers:{"Accept":"application/json"}});
+    if(res.status===429){ await sleep(1500*(attempt+1)); continue; }
+    var j=null; try{ j=await res.json(); }catch(e){}
+    var se=j&&j["service-error"]&&j["service-error"].status;
+    if(res.status===401||res.status===403){
+      throw new Error(T("Scopus 拒絕存取（"+res.status+"）：請確認 API key 正確、在訂閱 Scopus 的網路，且 key 已加入本網站網域","Scopus refused access ("+res.status+"): check the API key, that you are on a Scopus-subscribing network, and that this site’s domain is authorised for the key")+(se&&se.statusText?"｜"+se.statusText:""));
+    }
+    if(!res.ok) throw new Error("Scopus HTTP "+res.status+(se&&se.statusText?"｜"+se.statusText:""));
+    var sr=j&&j["search-results"];
+    if(!sr) throw new Error(se&&se.statusText||"no result");
+    return {count:parseInt(sr["opensearch:totalResults"],10)||0, trans:"", warn:""};
+  }
+  throw new Error(T("請求過於頻繁，請稍後再試","Rate limited — try again shortly"));
+}
 async function fetchAll(qs,force){
   var uniq=[]; qs.forEach(function(q){ if(q&&uniq.indexOf(q)<0) uniq.push(q); });
-  var key=document.getElementById("apikey").value.trim(), gap=key?150:400, netRow=0;
+  var DB=P.db, NAME=autoName(DB), isSc=DB==="scopus";
+  var key=isSc?scopusKey():document.getElementById("apikey").value.trim(), gap=isSc?200:(key?150:400), netRow=0;
   var my=++FETCH_GEN; curAbort=(typeof AbortController!=="undefined")?new AbortController():null;
   var sig=curAbort?curAbort.signal:undefined;
   running=true; stopReq=false;
   document.getElementById("runBtn").disabled=true; document.getElementById("stopBtn").style.display="";
-  var done=0, fails=0, netFail=false;
+  var done=0, fails=0, netFail=false, scErr="";
   for(var k=0;k<uniq.length;k++){
     if(my!==FETCH_GEN) return;          // 已被新的一批取代：安靜結束
     if(stopReq) break;
     var q=uniq[k];
     setStatus(T("取得筆數中 <b>"+(done+1)+"</b> / "+uniq.length,"Fetching <b>"+(done+1)+"</b> / "+uniq.length));
-    var cached=force?null:CACHE[q];
+    var ck=DB+"|"+q, cached=force?null:CACHE[ck];   // 快取依資料庫分開
     if(!cached){
       var err=null;
       // PubMed 限流（每秒約 3 次）時常回不帶 CORS 標頭的 429，瀏覽器只會顯示「Failed to fetch」：等一下再試，最多 3 次
       for(var at=0;at<4;at++){
-        try{ cached=await esearch(q,key,sig); CACHE[q]=cached; err=null; break; }
+        try{ cached=await (isSc?scopusSearch(q,key,sig):esearch(q,key,sig)); CACHE[ck]=cached; err=null; break; }
         catch(e){
           if(my!==FETCH_GEN || (e&&e.name==="AbortError")) return;
           err=e;
-          if(at<3){ setStatus(T("PubMed 回應較慢，稍候重試…（"+(done+1)+" / "+uniq.length+"）","PubMed is busy — retrying… ("+(done+1)+" / "+uniq.length+")")); await sleep(1500*(at+1)); if(my!==FETCH_GEN) return; }
+          if(isSc && !/Failed to fetch|NetworkError|Load failed/i.test(String(e&&e.message||e))) break;   // Scopus 拒絕存取等錯誤：重試也沒用
+          if(at<3){ setStatus(T(NAME+" 回應較慢，稍候重試…（"+(done+1)+" / "+uniq.length+"）",NAME+" is busy — retrying… ("+(done+1)+" / "+uniq.length+")")); await sleep(1500*(at+1)); if(my!==FETCH_GEN) return; }
         }
       }
       if(err){
         fails++; var msg=String(err&&err.message||err), isNet=/Failed to fetch|NetworkError|Load failed/i.test(msg);
-        meta[q]={err:isNet?T("無法連到 PubMed（網路或限流），可按「重新檢索 PubMed」再試","Couldn’t reach PubMed (network or rate limit) — press “Re-search PubMed” to retry"):"PubMed: "+msg};
+        meta[q]={err:isNet?(isSc?T("無法連到 Scopus：多半是 API key 尚未加入本網站網域（或從本機檔案開啟），或不在訂閱 Scopus 的網路","Couldn’t reach Scopus — usually this site’s domain isn’t authorised for the key (or the page was opened as a local file), or you’re not on a Scopus-subscribing network"):T("無法連到 PubMed（網路或限流），可按「重新檢索 PubMed」再試","Couldn’t reach PubMed (network or rate limit) — press “Re-search PubMed” to retry")):(isSc?msg:"PubMed: "+msg)};
         renderResults(); done++;
+        if(isSc && !isNet){ netFail=true; scErr=msg; break; }   // Scopus 拒絕存取：其餘版本也會一樣，直接停
         if(isNet){ netRow++; if(netRow>=3){ netFail=true; break; } } else netRow=0;
         await sleep(gap); continue;
       }
@@ -1111,16 +1152,24 @@ async function fetchAll(qs,force){
   if(my!==FETCH_GEN) return;
   running=false; curAbort=null;
   document.getElementById("runBtn").disabled=false; document.getElementById("stopBtn").style.display="none";
-  if(netFail) setStatus('<span style="color:#b42318">'+T("連續無法連到 PubMed，已暫停；請稍後按表格右下「重新檢索 PubMed」補抓，或點筆數格複製檢索式手動查。","PubMed couldn’t be reached repeatedly, so fetching paused — press “Re-search PubMed” below the table later, or copy a string and check it by hand.")+'</span>');
+  if(netFail) setStatus('<span style="color:#b42318">'+(scErr?esc(scErr)+T("。已暫停；可清空 Scopus API key 改用手動模式。",". Paused — clear the Scopus API key to switch to manual mode."):isSc?T("連續無法連到 Scopus，已暫停：多半是 API key 尚未加入本網站網域、頁面是從本機檔案開啟，或不在訂閱 Scopus 的網路。","Scopus couldn’t be reached repeatedly, so fetching paused — usually this site’s domain isn’t authorised for the key, the page was opened as a local file, or you’re not on a Scopus-subscribing network."):T("連續無法連到 "+NAME+"，已暫停；請稍後按表格右下「重新檢索 "+NAME+"」補抓，或點筆數格複製檢索式手動查。",NAME+" couldn’t be reached repeatedly, so fetching paused — press “Re-search "+NAME+"” below the table later, or copy a string and check it by hand."))+'</span>');
   else if(stopReq) setStatus(T("已停止（完成 "+done+" / "+uniq.length+"）；再按一次會接著取得。","Stopped ("+done+" / "+uniq.length+"); run again to continue."));
-  else { var _u={}; allQs().forEach(function(q){ if(q) _u[q]=1; }); DONE_N={n:Object.keys(_u).length,f:fails,t:new Date()}; setStatus(fails?'<span style="color:#b42318">'+T("有 "+fails+" 版沒取得筆數（標「!」），可按表格右下「重新檢索 PubMed」補抓。",fails+" strings failed (marked “!”) — press “Re-search PubMed” below the table to retry.")+'</span>':""); renderResults(); }
-  srCount("loo-pubmed-fetch","抽一個字-PubMed取得筆數");
+  else { var _u={}; allQs().forEach(function(q){ if(q) _u[q]=1; }); DONE_N={n:Object.keys(_u).length,f:fails,t:new Date()}; setStatus(fails?'<span style="color:#b42318">'+T("有 "+fails+" 版沒取得筆數（標「!」），可按表格右下「重新檢索 "+NAME+"」補抓。",fails+" strings failed (marked “!”) — press “Re-search "+NAME+"” below the table to retry.")+'</span>':""); renderResults(); }
+  srCount(isSc?"loo-scopus-fetch":"loo-pubmed-fetch",isSc?"抽一個字-Scopus取得筆數":"抽一個字-PubMed取得筆數");
 }
 function stopFetch(){ stopReq=true; }
+(function(){ var k=document.getElementById("scopuskey"); if(!k) return; var t=null;
+  k.addEventListener("input",function(){ clearTimeout(t); t=setTimeout(function(){
+    if(curDb()!=="scopus") return;
+    syncMode();
+    if(P&&P.rows&&P.rows.length&&document.getElementById("resPanel").style.display!=="none"){ renderResults();
+      if(isAuto()) setStatus(T("已填入 Scopus API key：按「產生並取得筆數」自動取得筆數。","Scopus API key entered — press “Build & fetch counts”.")); else setStatus(""); }
+  },300); });
+})();
 // 表格右下「重新檢索 PubMed」：有缺漏（沒筆數或失敗）時只補抓缺的；全部都有時整批重新檢索
 function allQs(){ var qs=[P.qTotal]; P.rows.forEach(function(r){ if(r.qWithout) qs.push(r.qWithout); }); return qs; }
 function refetchPubMed(){
-  if(!P||!P.rows.length||P.db!=="pubmed") return;
+  if(!P||!P.rows.length||!isAuto(P.db)) return;
   cancelFetch(); DONE_N=null;
   var qs=allQs(), miss=qs.filter(function(q){ return q&&(counts[q]==null||(meta[q]&&meta[q].err)); });
   if(miss.length){ miss.forEach(function(q){ if(meta[q]) delete meta[q].err; }); renderResults(); fetchAll(miss,true); }
@@ -1414,11 +1463,11 @@ fillDb(); loadDraft(); syncMode(); lastDb=curDb();
 </script>
 <script id="keyShowScript">
 /* NCBI API key：預設以 ••• 遮住（投影時不會露出），需要時按「顯示」 */
-(function(){ var b=document.getElementById("keyShow"), k=document.getElementById("apikey"); if(!b||!k) return;
+[["keyShow","apikey"],["scopusKeyShow","scopuskey"]].forEach(function(pr){ var b=document.getElementById(pr[0]), k=document.getElementById(pr[1]); if(!b||!k) return;
   var EYE='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', EYEOFF='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
   b.addEventListener("click", function(){ var show=k.type==="password"; k.type=show?"text":"password"; b.setAttribute("aria-pressed", show?"true":"false");
     b.innerHTML=show?EYEOFF:EYE; b.setAttribute("aria-label", show?"隱藏 API key / Hide API key":"顯示 API key / Show API key"); b.title=show?"隱藏 / Hide":"顯示 / Show"; });
-})();
+});
 </script>
 <script id="srTourSteps">
 /* 揪出那個詞：導覽步驟 */
