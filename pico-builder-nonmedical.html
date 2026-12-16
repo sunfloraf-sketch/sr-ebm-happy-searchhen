@@ -6755,5 +6755,35 @@ th.cvhead[data-vocab="mesh"] .colclr{right:26px}
   if(isEn()) queue(document.body);
 })();
 </script>
+<script id="srJumpScript">
+/* _srJump：產生檢索策略後，右下角出現跳轉鈕：在檢索詞區＝↓ 跳到檢索策略；在檢索策略區＝↑ 回到檢索詞開頭（Flora 12-16） */
+(function(){
+  var outs=document.getElementById("outs"), head=document.querySelector(".pico-head"); if(!outs||!head) return;
+  var en=function(){ return document.body.classList.contains("en")||document.documentElement.getAttribute("lang")==="en"; };
+  var st=document.createElement("style");
+  st.textContent=".srjump{position:fixed;right:18px;bottom:22px;z-index:900;width:42px;height:42px;border-radius:50%;border:1px solid #D5DBDF;background:#fff;color:#0F766E;box-shadow:0 2px 8px rgba(35,40,45,.14);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.srjump:hover{background:#EEF5F3}.srjump[hidden]{display:none}.srjump svg{width:20px;height:20px;transition:transform .15s}.srjump.up svg{transform:rotate(180deg)}@media print{.srjump{display:none}}";
+  document.head.appendChild(st);
+  var b=document.createElement("button"); b.type="button"; b.className="srjump"; b.hidden=true;
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="6 13 12 19 18 13"/></svg>';
+  document.body.appendChild(b);
+  function top(el){ return el.getBoundingClientRect().top + (window.pageYOffset||document.documentElement.scrollTop); }
+  function inOut(){ return outs.getBoundingClientRect().top < window.innerHeight*0.45; }
+  function paint(){
+    var has=!!outs.firstElementChild && outs.offsetParent!==null; b.hidden=!has; if(!has) return;
+    var up=inOut(); b.classList.toggle("up", up);
+    var t=up?(en()?"Back to search terms":"回到檢索詞"):(en()?"Jump to strategies":"跳到檢索策略");
+    b.title=t; b.setAttribute("aria-label",t);
+  }
+  b.addEventListener("click",function(){
+    var y=inOut()?top(head)-12:top(outs)-12;
+    window.scrollTo({top:Math.max(0,y), behavior:"smooth"});
+  });
+  var raf=0; window.addEventListener("scroll",function(){ if(raf) return; raf=requestAnimationFrame(function(){ raf=0; paint(); }); },{passive:true});
+  window.addEventListener("resize",paint);
+  new MutationObserver(paint).observe(outs,{childList:true});
+  new MutationObserver(paint).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  paint();
+})();
+</script>
 </body>
 </html>

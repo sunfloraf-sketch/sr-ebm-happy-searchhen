@@ -3260,8 +3260,11 @@ if (typeof module !== "undefined" && module.exports) {
     var ta=_meshTa(tr), td=ta.closest("td"), mv=td&&td.querySelector(".mview"); if(!mv) return Promise.resolve([]);
     /* _mvNote：縮排（下位詞筆記）的行也查核，縮排顯示；不放進檢索式的以灰字顯示（Flora 11-25）；「//」註記仍不查核 */
     var _keep={}; _cvDropNotes(ta.value||"").split(/\n/).forEach(function(x){ x=x.trim(); if(x) _keep[x]=1; });
-    var items=[]; _cmtStrip(ta.value||"").split(/\r?\n/).forEach(function(l){ if(!l.trim()) return; var nt=_cvIsNote(l), t=nt?l.replace(/^[\s\u3000]*(?:[└├│•▪◦→]|[-–>](?=\s))?[\s\u3000]*/,"").trim():l.trim(); if(t) items.push({t:t, note:nt, out:nt&&!_keep[t]}); });
-    var terms=items.map(function(x){ return x.t; });
+    /* _mvCmt：「//」註記也顯示在查核檢視（灰字、不查核）；整行註記單獨一行，行尾註記接在詞後（Flora 12-16） */
+    var items=[]; String(ta.value||"").split(/\r?\n/).forEach(function(l0){ var m=l0.match(/(^|\s)(\/\/.*)$/), cm=m?m[2].trim():"", l=m?l0.slice(0,m.index+m[1].length).replace(/\s+$/,""):l0;
+      if(!l.trim()){ if(cm) items.push({cmt:cm, ind:/^[\s\u3000]+\/\//.test(l0)}); return; }
+      var nt=_cvIsNote(l), t=nt?l.replace(/^[\s\u3000]*(?:[└├│•▪◦→]|[-–>](?=\s))?[\s\u3000]*/,"").trim():l.trim(); if(t) items.push({t:t, note:nt, out:nt&&!_keep[t], tc:cm}); });
+    var terms=items.filter(function(x){ return !x.cmt; }).map(function(x){ return x.t; });
     /* _mvQ：MeSH 格內用 AND／OR／NOT 與括號組合時，運算子行不查核、詞前後的分組括號不算進詞（Flora 11-27：「(Laser Therapy」「AND」「Acupuncture Points))」被判為非標目） */
     function _mvQ(t){ t=String(t||"").trim();
       if(/^[()\s]*(?:AND|OR|NOT)[()\s]*$/i.test(t)) return "";
@@ -3276,10 +3279,12 @@ if (typeof module !== "undefined" && module.exports) {
     if(!terms.length){ _meshEditCell(tr); return Promise.resolve([]); }
     var _proms=[];
     items.forEach(function(_it){ var rawTerm=_it.t;
+      if(_it.cmt){ var cl=document.createElement("div"); cl.className="mline mcmt"+(_it.ind?" mnote":""); var ci=document.createElement("span"); ci.className="mi"; cl.appendChild(ci); var ct=document.createElement("span"); ct.className="mtext"; ct.style.color="#9AA5AB"; ct.textContent=_it.cmt; cl.appendChild(ct); mv.appendChild(cl); return; }
       var bare=_meshBare(_mvQ(rawTerm));
       var line=document.createElement("div"); line.className="mline"+(_it.note?" mnote":"")+(_it.out?" mout":"")+(_mvQ(rawTerm)?"":" mop");
       var ic=document.createElement("span"); ic.className="mi chk"; ic.textContent="…"; line.appendChild(ic);
       var tx=document.createElement("span"); tx.className="mtext"; tx.textContent=rawTerm; line.appendChild(tx);
+      if(_it.tc){ var tcs=document.createElement("span"); tcs.style.cssText="color:#9AA5AB;margin-left:6px"; tcs.textContent=_it.tc; tx.appendChild(tcs); }
       mv.appendChild(line);
       if(!bare){ ic.textContent=""; return; }
       _proms.push(_meshCheck(bare).then(function(r){
@@ -3384,6 +3389,8 @@ if (typeof module !== "undefined" && module.exports) {
   // 用整理前清單找 MeSH 候選（沿用盾牌的查詢階梯）
   function befFindMesh(terms){
     var out={}, rank={exact:3, part:2, pre:1};
+    /* _trHow：切截詞的比對結果依字根後剩幾個字母判斷（Flora 12-16：原本切截一律「低可信度」不恰當） */
+    function _trHow(stem, lab){ var st=String(stem||"").toLowerCase().trim(), l=String(lab||"").toLowerCase().trim(); if(!st||l.indexOf(st)!==0) return "part"; return /^[a-z]{0,3}$/.test(l.slice(st.length))?"exact":"part"; }
     function add(dId, label, term, how){
       if(!dId||!label) return;
       if(!out[dId]) out[dId]={label:label, dId:dId, via:{}};
@@ -3398,7 +3405,7 @@ if (typeof module !== "undefined" && module.exports) {
         var wide=isTrunc?"startswith":"contains";
         function hit(){ return Object.keys(out).some(function(k){ return out[k].via[term]; }); }
         return _meshFetch(MESH_LOOKUP+"descriptor?label="+enc+"&match="+(isTrunc?"startswith":"exact")+"&limit=6").then(function(ds){
-          (ds||[]).forEach(function(d){ add(_meshDid(d.resource), d.label, term, isTrunc?"pre":"exact"); });
+          (ds||[]).forEach(function(d){ add(_meshDid(d.resource), d.label, term, isTrunc?_trHow(bare,d.label):"exact"); });
         }, function(){}).then(function(){
           if(isTrunc) return;
           return _meshFetch(MESH_LOOKUP+"term?label="+enc+"&match=exact&limit=6").then(function(ts){
@@ -3409,14 +3416,21 @@ if (typeof module !== "undefined" && module.exports) {
         }).then(function(){
           if(hit()) return;
           return _meshFetch(MESH_LOOKUP+"term?label="+enc+"&match="+wide+"&limit=8").then(function(ts){
-            return _meshResolveTermList((ts||[]).map(function(t){return t.resource;})).then(function(rs){
-              rs.forEach(function(r){ add(r.dId, r.label, term, isTrunc?"pre":"part"); });
+            ts=ts||[]; var _uri=function(t){return t.resource;};
+            if(isTrunc){   /* 同義詞＝字根＋≤3 字母者為完全符合，其餘部分符合 */
+              var cl=ts.filter(function(t){ return _trHow(bare,t.label)==="exact"; }), fr=ts.filter(function(t){ return _trHow(bare,t.label)!=="exact"; });
+              return Promise.all([_meshResolveTermList(cl.map(_uri)), _meshResolveTermList(fr.map(_uri))]).then(function(a){
+                a[0].forEach(function(r){ add(r.dId, r.label, term, "exact"); }); a[1].forEach(function(r){ add(r.dId, r.label, term, _trHow(bare,r.label)); });
+              });
+            }
+            return _meshResolveTermList(ts.map(_uri)).then(function(rs){
+              rs.forEach(function(r){ add(r.dId, r.label, term, "part"); });
             });
           }, function(){});
         }).then(function(){
           if(hit()) return;
           return _meshFetch(MESH_LOOKUP+"descriptor?label="+enc+"&match="+wide+"&limit=6").then(function(cs){
-            (cs||[]).forEach(function(d){ add(_meshDid(d.resource), d.label, term, isTrunc?"pre":"part"); });
+            (cs||[]).forEach(function(d){ add(_meshDid(d.resource), d.label, term, isTrunc?_trHow(bare,d.label):"part"); });
           }, function(){});
         }).then(function(){
           if(hit() || isTrunc || typeof _meshAndWords!=="function") return;
@@ -8575,6 +8589,36 @@ a.tcmn{color:#2F6E5F;text-decoration:none;cursor:pointer}a.tcmn:hover{text-decor
   }).observe(document.body, {subtree:true, childList:true, characterData:true, attributes:true, attributeOldValue:true, attributeFilter:["class","title","aria-label","placeholder","data-tip"]});
   window.srI18nRefresh=function(){ queue(document.body); };
   if(isEn()) queue(document.body);
+})();
+</script>
+<script id="srJumpScript">
+/* _srJump：產生檢索策略後，右下角出現跳轉鈕：在檢索詞區＝↓ 跳到檢索策略；在檢索策略區＝↑ 回到檢索詞開頭（Flora 12-16） */
+(function(){
+  var outs=document.getElementById("outs"), head=document.querySelector(".pico-head"); if(!outs||!head) return;
+  var en=function(){ return document.body.classList.contains("en")||document.documentElement.getAttribute("lang")==="en"; };
+  var st=document.createElement("style");
+  st.textContent=".srjump{position:fixed;right:18px;bottom:22px;z-index:900;width:42px;height:42px;border-radius:50%;border:1px solid #D5DBDF;background:#fff;color:#0F766E;box-shadow:0 2px 8px rgba(35,40,45,.14);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.srjump:hover{background:#EEF5F3}.srjump[hidden]{display:none}.srjump svg{width:20px;height:20px;transition:transform .15s}.srjump.up svg{transform:rotate(180deg)}@media print{.srjump{display:none}}";
+  document.head.appendChild(st);
+  var b=document.createElement("button"); b.type="button"; b.className="srjump"; b.hidden=true;
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="6 13 12 19 18 13"/></svg>';
+  document.body.appendChild(b);
+  function top(el){ return el.getBoundingClientRect().top + (window.pageYOffset||document.documentElement.scrollTop); }
+  function inOut(){ return outs.getBoundingClientRect().top < window.innerHeight*0.45; }
+  function paint(){
+    var has=!!outs.firstElementChild && outs.offsetParent!==null; b.hidden=!has; if(!has) return;
+    var up=inOut(); b.classList.toggle("up", up);
+    var t=up?(en()?"Back to search terms":"回到檢索詞"):(en()?"Jump to strategies":"跳到檢索策略");
+    b.title=t; b.setAttribute("aria-label",t);
+  }
+  b.addEventListener("click",function(){
+    var y=inOut()?top(head)-12:top(outs)-12;
+    window.scrollTo({top:Math.max(0,y), behavior:"smooth"});
+  });
+  var raf=0; window.addEventListener("scroll",function(){ if(raf) return; raf=requestAnimationFrame(function(){ raf=0; paint(); }); },{passive:true});
+  window.addEventListener("resize",paint);
+  new MutationObserver(paint).observe(outs,{childList:true});
+  new MutationObserver(paint).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  paint();
 })();
 </script>
 </body>
