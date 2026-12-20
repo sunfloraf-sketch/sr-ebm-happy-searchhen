@@ -4998,7 +4998,14 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
   }
   // 控制詞彙整格：支援 AND/OR/NOT 與括號（每行一詞，行間預設 OR；運算子或括號可自成一行或黏在詞上）
   // ===== 控制詞彙欄：貼上／上傳的檢索語法（exp …/、[mh]、/exp、MH "…+"、OR、行號…）自動清除，只保留詞彙、加註（不含狹義詞、次標目、補充概念）與 AND／NOT／鄰近運算 =====
+  /* _cvCmtKeep：「//」註記不經語法清理（Flora 12-20：只打 // 留空白對照 Emtree，被當成 Ovid 的 X/ 而變成「/（不含狹義詞）」） */
   function cvSyntaxClean(cell, en){
+    var ls=String(cell||"").split(/\r?\n/); if(!ls.some(function(l){ return /(^|\s)\/\//.test(l); })) return cvSyntaxClean0(cell, en);
+    var out=[], buf=[], flush=function(){ if(buf.length){ var r=cvSyntaxClean0(buf.join("\n"), en); if(r!=null&&r!=="") out.push(r); buf=[]; } };
+    ls.forEach(function(l){ var m=l.match(/(^|\s)(\/\/.*)$/); if(!m){ buf.push(l); return; } flush(); var code=l.slice(0,m.index+m[1].length).replace(/\s+$/,"");
+      if(!code.trim()){ out.push(l); return; } var c=cvSyntaxClean0(code, en); out.push((c||code)+" "+m[2]); });
+    flush(); return out.join("\n"); }
+  function cvSyntaxClean0(cell, en){
     var NOEXP = en ? " (noexp)" : "（不含狹義詞）";
     var SCR = en ? " (supplementary)" : "（補充概念）";
     var OPRE = /^(?:AND|NOT|NEAR(?:\/\d+)?|NEXT(?:\/\d+)?|ADJ\d*|PRE\/\d+|W\/\d+|[NW]\d+|near\/\d+|next\/\d+|adj\d+)$/;   // AND／NOT 須大寫（MeSH 詞名常含小寫 and，如 Signs and Symptoms）
