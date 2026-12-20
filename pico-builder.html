@@ -3256,6 +3256,11 @@ if (typeof module !== "undefined" && module.exports) {
       Array.prototype.slice.call(mv.querySelectorAll(".mi")).forEach(function(ic){ if(ic.classList.contains("ok")) n++; else if(ic.classList.contains("entry")||ic.classList.contains("none")||ic.textContent==="…") bad=true; }); });
     var ok=!bad&&n>0; if(ok&&_meshDirty) _meshSetDirty(false); _meshShield(ok); }
   function _renderMeshCell(tr){ var _p=_renderMeshCell0(tr); _p.then(function(){ if(_meshValidated) _meshRecalc(); }); return _p; }
+  /* _cvFs2：MeSH 次標目清單（SPARQL，目前版本，約 80 個），整頁只查一次；失敗下次再查（Flora 12-20：lookup/qualifier 不存在） */
+  var _fsQP=null;
+  function _fsQuals(){ if(!_fsQP){ var q='PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?l FROM <http://id.nlm.nih.gov/mesh> WHERE { ?q a meshv:Qualifier ; rdfs:label ?l . }';
+      _fsQP=_meshFetch("https://id.nlm.nih.gov/mesh/sparql?format=JSON&limit=200&query="+encodeURIComponent(q)).then(function(j){ var a=((j&&j.results&&j.results.bindings)||[]).map(function(b){ return String((b.l&&b.l.value)||"").toLowerCase(); }).filter(Boolean); if(!a.length) throw new Error("empty"); return a; }).catch(function(e){ _fsQP=null; throw e; }); }
+    return _fsQP; }
   function _renderMeshCell0(tr){
     var ta=_meshTa(tr), td=ta.closest("td"), mv=td&&td.querySelector(".mview"); if(!mv) return Promise.resolve([]);
     /* _mvNote：縮排（下位詞筆記）的行也查核，縮排顯示；不放進檢索式的以灰字顯示（Flora 11-25）；「//」註記仍不查核 */
@@ -3288,8 +3293,8 @@ if (typeof module !== "undefined" && module.exports) {
       mv.appendChild(line);
       var _fsq=_mvQ(rawTerm).match(/^["']?(.+?)["']?\s*\.(fs|xs)\.?$/i);   /* _cvFs：浮動次標目以 NLM 次標目（qualifier）查核（Flora 12-20） */
       if(_fsq){ var _fsl=_fsq[1].trim().toLowerCase();
-        _proms.push(_meshFetch(MESH_LOOKUP+"qualifier?label="+encodeURIComponent(_fsq[1].trim())+"&match=exact&limit=5").then(function(qs){
-          var ok=(qs||[]).some(function(q){ return String(q.label||"").toLowerCase()===_fsl; });
+        _proms.push(_fsQuals().then(function(qs){
+          var ok=qs.indexOf(_fsl)>=0;
           ic.className="mi "+(ok?"ok":"none"); ic.innerHTML=_meshMarkSvg(ok?"ok":"none");
           line.title=ok?(isEn()?"MeSH subheading (floating)":"MeSH 次標目（浮動，不限主標目）"):(isEn()?"Not a MeSH subheading":"不是 MeSH 次標目");
           return ok?"ok":"none"; }, function(){ ic.className="mi none"; ic.innerHTML=_meshMarkSvg("none"); _meshFail(); return "none"; }));
