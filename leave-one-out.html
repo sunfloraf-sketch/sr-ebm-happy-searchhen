@@ -899,7 +899,8 @@ function bindRows(){
       if(e.target.closest("a.pmlink")) return;   // 點 PubMed 連結：只開新分頁，不複製、不選列
       var ut=e.target.closest("td.u");
       if(ut){ var row=P.rows.filter(function(r){ return r.aid===a; })[0];
-        if(row) copyText(row.qUnique,null,function(){ toast(ut,T("已複製獨有文獻檢索式","Unique-records string copied")); }); }
+        if(row){ if(P.db==="pubmed") copyText(twoStepText(row),null,function(){ toast(ut,T("已複製兩步驟查法（#1 NOT #2）","Two-step search copied (#1 NOT #2)")); });
+          else copyText(row.qUnique,null,function(){ toast(ut,T("已複製獨有文獻檢索式","Unique-records string copied")); }); } }
       if(e.target.closest("input")){ SELA=a; } else SELA=(SELA===a?null:a);
       applyHl();
     });
@@ -912,9 +913,52 @@ function cval(q){ return q===""?0:counts[q]; }
 // PubMed：筆數旁加超連結，開啟該版檢索式在 PubMed 的檢索結果
 function pmLink(q,kind){
   if(!P||P.db!=="pubmed"||!q) return "";
-  var t=kind==="u"?T("在 PubMed 開啟獨有文獻（完整檢索策略 NOT 測試詞不加入時的檢索式）","Open the unique records in PubMed (full strategy NOT without this term)"):T("在 PubMed 開啟這一版的檢索結果","Open this version’s results in PubMed");
+  var t=kind==="u"?T("在 PubMed 開啟獨有文獻（由 API 取得 PMID 後開啟；超過 "+UNIQ_MAX+" 篇改複製兩步驟查法）","Open the unique records in PubMed (PMIDs fetched via the API; over "+UNIQ_MAX+", the two-step search is copied instead)"):T("在 PubMed 開啟這一版的檢索結果","Open this version’s results in PubMed");
+  var SVG='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>';
+  if(kind==="u") return '<a class="pmlink pmu" data-noauto href="#" data-q="'+esc(q)+'" title="'+t+'" aria-label="'+t+'">'+SVG;
   return '<a class="pmlink" data-noauto href="https://pubmed.ncbi.nlm.nih.gov/?term='+encodeURIComponent(q)+'" target="_blank" rel="noopener" title="'+t+'" aria-label="'+t+'"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>';
 }
+// 獨有文獻：含 NOT 的檢索式太長，PubMed 網站會回 400。改由 API（POST，不受網址長度限制）先取 PMID，再以 PMID 清單開啟 PubMed
+var UNIQ_MAX=400;
+function twoStepText(r){
+  return T("在 PubMed 依序執行：\n\n#1 完整檢索策略\n","Run these in PubMed, in order:\n\n#1 Full search strategy\n")+P.qTotal
+    +T("\n\n#2 測試詞不加入時（"+r.term+"）\n","\n\n#2 Without the test term ("+r.term+")\n")+r.qWithout
+    +T("\n\n#3 在 Advanced 輸入：#1 NOT #2","\n\n#3 In Advanced, enter: #1 NOT #2");
+}
+async function esearchIds(q,n){
+  var key=(document.getElementById("apikey")||{}).value||"";
+  var body=new URLSearchParams({db:"pubmed",term:q,retmode:"json",retmax:String(n),tool:"sr-ebm-happy-searchhen"});
+  body.set("email",["happysearchhen","gmail.com"].join("@"));
+  if(key.trim()) body.set("api_key",key.trim());
+  var res=await (window.srNcbi?window.srNcbi.fetch:fetch)(ESEARCH,{method:"POST",body:body});
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  var j=await res.json(), r=j&&j.esearchresult;
+  if(!r||r.ERROR) throw new Error((r&&r.ERROR)||(j&&j.error)||"no result");
+  return {count:parseInt(r.count,10)||0, ids:r.idlist||[]};
+}
+async function openUnique(a){
+  var tr=a.closest("tr"), row=P.rows.filter(function(r){ return r.aid===(tr&&tr.getAttribute("data-a")); })[0]; if(!row) return;
+  var w=window.open("","_blank");   // 先開分頁（避免被擋），查到 PMID 後再導向 PubMed
+  try{ if(w) w.document.write('<p style="font:15px sans-serif;padding:24px;color:#555">'+T("正在向 PubMed 取得獨有文獻的 PMID…","Fetching the unique records’ PMIDs from PubMed…")+'</p>'); }catch(e){}
+  try{
+    var r=await esearchIds(row.qUnique,UNIQ_MAX);
+    if(!r.count){ if(w) w.close(); toast(a,T("沒有獨有文獻","No unique records")); return; }
+    if(r.count<=UNIQ_MAX){
+      var url="https://pubmed.ncbi.nlm.nih.gov/?term="+encodeURIComponent(r.ids.join(" "));
+      if(w) w.location.href=url; else window.open(url,"_blank");
+      return;
+    }
+    if(w) w.close();
+    copyText(twoStepText(row),null,function(){ toast(a,T("獨有 "+fmt(r.count)+" 篇，超過 "+UNIQ_MAX+" 篇無法直接開啟；已複製兩步驟查法","Unique: "+fmt(r.count)+" — too many to open directly; the two-step search has been copied")); });
+  }catch(err){
+    if(w) w.close();
+    copyText(twoStepText(row),null,function(){ toast(a,T("無法向 PubMed 取得 PMID；已複製兩步驟查法","Couldn’t fetch PMIDs; the two-step search has been copied")); });
+  }
+}
+document.addEventListener("click",function(e){
+  var a=e.target.closest&&e.target.closest("a.pmu"); if(!a) return;
+  e.preventDefault(); e.stopPropagation(); openUnique(a);
+},true);
 function cntCell(q){
   if(q==="") return '<span class="cnt0" title="'+T("測試詞不加入時檢索式為空，以 0 筆計","Nothing left after removal — counted as 0")+'">0</span>';
   var m=meta[q]||{}, v=counts[q];
@@ -979,7 +1023,7 @@ function renderResults(){
     h.push('<tr data-i="'+r.i+'" data-a="'+r.aid+'"'+(r.aid===SELA?' class="sel"':'')+'><td class="rk">'+(r.i+1)+'</td>'+(multi?'<td class="cn">'+r.cno+'</td>':'')+'<td class="tm">'+esc(r.term)+'<span class="tags">'+tagsHtml(x,st.maxU,r.i===st.topI)+'</span>'
       +((r.same&&r.ctx)?'<div class="ctx" title="'+esc(r.ctx)+'">'+T("於 ","in ")+esc(r.ctx.length>90?r.ctx.slice(0,88)+"…":r.ctx)+'</div>':'')+'</td>'
       +'<td class="n">'+cntCell(r.qWithout)+'</td>'
-      +'<td class="n u" title="'+T("點一下複製獨有文獻的檢索式（完整檢索策略 NOT 測試詞不加入時的檢索式）","Click to copy the unique-records string (full strategy NOT without)")+'">'+uHtml(x,st.maxU,tot)+'</td></tr>');
+      +'<td class="n u" title="'+(P.db==="pubmed"?T("點一下複製兩步驟查法：#1 完整檢索策略、#2 測試詞不加入時，再查 #1 NOT #2","Click to copy the two-step search: #1 full strategy, #2 without the term, then #1 NOT #2"):T("點一下複製獨有文獻的檢索式（完整檢索策略 NOT 測試詞不加入時的檢索式）","Click to copy the unique-records string (full strategy NOT without)"))+'">'+uHtml(x,st.maxU,tot)+'</td></tr>');
   });
   h.push('</tbody></table></div>');
   var zh=["點擊特定欄位標題可排序","點擊特定列可在完整檢索策略中標出該詞"],
