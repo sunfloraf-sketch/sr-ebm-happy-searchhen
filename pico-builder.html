@@ -3286,6 +3286,14 @@ if (typeof module !== "undefined" && module.exports) {
       var tx=document.createElement("span"); tx.className="mtext"; tx.textContent=rawTerm; line.appendChild(tx);
       if(_it.tc){ var tcs=document.createElement("span"); tcs.style.cssText="color:#9AA5AB;margin-left:6px"; tcs.textContent=_it.tc; tx.appendChild(tcs); }
       mv.appendChild(line);
+      var _fsq=_mvQ(rawTerm).match(/^["']?(.+?)["']?\s*\.(fs|xs)\.?$/i);   /* _cvFs：浮動次標目以 NLM 次標目（qualifier）查核（Flora 12-20） */
+      if(_fsq){ var _fsl=_fsq[1].trim().toLowerCase();
+        _proms.push(_meshFetch(MESH_LOOKUP+"qualifier?label="+encodeURIComponent(_fsq[1].trim())+"&match=exact&limit=5").then(function(qs){
+          var ok=(qs||[]).some(function(q){ return String(q.label||"").toLowerCase()===_fsl; });
+          ic.className="mi "+(ok?"ok":"none"); ic.innerHTML=_meshMarkSvg(ok?"ok":"none");
+          line.title=ok?(isEn()?"MeSH subheading (floating)":"MeSH 次標目（浮動，不限主標目）"):(isEn()?"Not a MeSH subheading":"不是 MeSH 次標目");
+          return ok?"ok":"none"; }, function(){ ic.className="mi none"; ic.innerHTML=_meshMarkSvg("none"); _meshFail(); return "none"; }));
+        return; }
       if(!bare){ ic.textContent=""; return; }
       _proms.push(_meshCheck(bare).then(function(r){
         var _st=r.state; if(_st==="scr") _st=scrParse(rawTerm)?"ok":"entry";   // 補充概念：已標註＝通過；未標註＝提醒
@@ -4982,6 +4990,8 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
   function cvTermRender(term, eng, level, noexp, scr){
     term=String(term).replace(/^[,;]+|[,;]+$/g,"").trim();
     term=term.replace(/^["'“”‘’]+\s*([\s\S]*?)\s*["'“”‘’]+$/,"$1").trim();  // 移除使用者自行加的外層引號，避免與各庫模板引號重複（"exercise therapy" → exercise therapy）
+    var _fs=term.match(/^(.+?)\s*\.(fs|xs)\.?$/i);   /* _cvFs：浮動次標目（只有 PubMed／Ovid 會走到這裡） */
+    if(_fs){ var _fq=_fs[1].trim().replace(/^["']+|["']+$/g,""), _fx=_fs[2].toLowerCase(); return { text:(eng==="pubmed" ? ('"'+_fq+'"[sh'+(_fx==="fs"?":noexp":"")+']') : (_fq+"."+_fx+".")), sub:false, noexp:false }; }
     if(scr!=null && (eng==="pubmed"||eng==="ovid")){   // 補充概念：不展開、無次標目；其餘資料庫在 buildForTarget 已改放自由詞彙
       return { text:(eng==="pubmed" ? ('"'+term+'"[nm]') : scrOvid(term, scr)), sub:false, noexp:false, scr:true };
     }
@@ -5021,7 +5031,8 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
       var ms = c.match(CV_SCR_RE); if(ms){ keepNote=ms[0].trim(); c=c.replace(CV_SCR_RE,"").trim(); }
       var m;
       if((m=c.match(/^\[\s*m[hj]\s*(\^)?\s*"?([^"\]]+?)"?\s*(?:\/\s*([A-Za-z]{1,3}))?\s*\]$/i))){ c=m[2]; if(m[1]) noexp=true; if(m[3]) sub=m[3]; }   // Cochrane [mh "X"]、[mh ^"X"]
-      else if((m=c.match(/^"?(.+?)"?\s*\[\s*(mh|mesh|mesh terms|majr|mesh major topic|nm|sh|mj)(\s*:\s*noexp)?\s*\]$/i))){ c=m[1]; if(m[3]) noexp=true; if(/^nm$/i.test(m[2])) scr=true; }   // PubMed "X"[mh]、[mh:noexp]、[majr]、[nm]
+      else if((m=c.match(/^"?(.+?)"?\s*\[\s*(mh|mesh|mesh terms|majr|mesh major topic|nm|sh|mj)(\s*:\s*noexp)?\s*\]$/i))){ c=m[1]; if(/^sh$/i.test(m[2])) return c.replace(/^["']+|["']+$/g,"").trim()+(m[3]?".fs":".xs"); if(m[3]) noexp=true; if(/^nm$/i.test(m[2])) scr=true; }   /* _cvFs：PubMed X[sh]＝浮動次標目 */
+      else if((m=c.match(/^["']?(.+?)["']?\.(fs|xs)\.?$/i))){ return m[1].trim()+"."+m[2].toLowerCase(); }   /* _cvFs：Ovid X.fs.／X.xs. 原樣保留 */   // PubMed "X"[mh]、[mh:noexp]、[majr]、[nm]
       else if((m=c.match(/^['"]?(.+?)['"]?\s*\/\s*((?:exp|de|mj)(?:\s*\/\s*(?:exp|de|mj))*)$/i))){ c=m[1]; if(/de/i.test(m[2]) && !/exp/i.test(m[2])) noexp=true; }   // Embase.com 'X'/exp、/de、/mj
       else if((m=c.match(/^(?:MH|MM)\s+"(.+?)"$/i))){ c=m[1]; if(/\+$/.test(c)) c=c.replace(/\+$/,""); else noexp=true; }   // CINAHL MH "X+"／MH "X"
       else if((m=c.match(/^(?:DE|SU|ZU|MJ)\s+"(.+?)"$/i))){ c=m[1]; }   // EBSCO DE "X"
@@ -5095,9 +5106,10 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
     while(/^\(/.test(core) && /\)$/.test(core) && _parWraps(core)){ core=core.slice(1,-1).trim(); L++; T++; }
     return {L:L, T:T, core:core}; }
   function renderCVCell(cell, eng, level){
-    var seq=[], hasSub=false, hasBool=false;
+    var seq=[], hasSub=false, hasBool=false, fsSkip=[], _fsOk=(eng==="pubmed"||eng==="ovid"||eng==="jbi");   /* _cvFs */
     _cvDropNotes(cell).split(/\n/).forEach(function(line){
       line=line.replace(/^[,;]+|[,;]+$/g,"").trim(); if(!line)return;
+      var _fsm=line.replace(/^[()\s]+|[()\s]+$/g,"").match(/^["']?(.+?)["']?\s*\.(fs|xs)\.?$/i); if(_fsm && !_fsOk){ fsSkip.push(_fsm[1].trim()); var _o=(line.match(/\(/g)||[]).length-(line.match(/\)/g)||[]).length; while(_o>0){ seq.push("("); _o--; } while(_o<0){ seq.push(")"); _o++; } return; }
       var scrT=null, _sp=scrParse(line); if(_sp){ scrT=_sp.type; line=_sp.text; }   // 先取出補充概念標註
       var noexp=false, mk=line.match(CV_NOEXP_RE);                  // 先取出「不含…詞」標記，避免其括號被當成分組括號
       if(mk){ noexp=true; line=line.replace(mk[0],"").trim(); }
@@ -5114,7 +5126,8 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
       else { if(prevVal)parts.push("OR"); var r=cvTermRender(u.term,eng,level,u.noexp,u.scr); if(r.sub)hasSub=true; parts.push(r.text); prevVal=true; }
     });
     var expr=parts.join(" ").replace(/\(\s+/g,"(").replace(/\s+\)/g,")").replace(/\s{2,}/g," ").trim();
-    return { text:expr, hasSub:hasSub, hasBool:hasBool };
+    if(fsSkip.length){ var _e0; do{ _e0=expr; expr=expr.replace(/\(\s*\)/g,"").replace(/\s*\b(?:AND|OR|NOT)\s*(?=\)|$)/g,"").replace(/(^|\()\s*(?:AND|OR|NOT)\b\s*/g,"$1").replace(/\b(AND|OR|NOT)\s+(?:AND|OR|NOT)\b/g,"$1").replace(/\s{2,}/g," ").trim(); } while(expr!==_e0); }
+    return { text:expr, hasSub:hasSub, hasBool:hasBool, fsSkip:fsSkip };
   }
 
   // ---- 台灣資料庫（華藝 airiti／國圖 ndltd）自由詞彙：合併中文同義詞(zh)＋英文同義詞(ft) ----
@@ -5386,7 +5399,8 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
         var terms = splitTerms(_cell);
         if(terms.length){
           var cvr = renderCVCell(_cell, eng, _lv);
-          qlines.push({n:lineNum, text:cvr.text, label:r.label, kind:"cv"}); refs.push("#"+lineNum); lineNum++;
+          if(cvr.fsSkip && cvr.fsSkip.length) reminders.push(isEn()?(tg.label+": floating subheadings (.fs) work only in PubMed and Ovid MEDLINE — left out here: "+cvr.fsSkip.join(", ")):(tg.label+"：浮動次標目（.fs）只適用 PubMed 與 Ovid MEDLINE，此資料庫已略過："+cvr.fsSkip.join("、")));   /* _cvFs */
+          if(cvr.text){ qlines.push({n:lineNum, text:cvr.text, label:r.label, kind:"cv"}); refs.push("#"+lineNum); lineNum++; }
           if(cvr.hasSub){
             reminders.push(isEn()
               ? (tg.label+": a subheading (e.g. /dg) was used — its code is passed through unchanged and is NOT mapped across thesauri; verify against this database's subheadings.")
