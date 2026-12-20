@@ -867,7 +867,7 @@ function renderConceptLabels(){
   });
 }
 
-var SORT={k:"u",d:-1};
+var SORT={k:"i",d:1};
 var SELA=null, HOVA=null;   // 點選／滑過的那一列對應的詞
 function applyHl(){
   var pre=document.getElementById("fullPre"); if(!pre) return;
@@ -1072,7 +1072,7 @@ function runAll(){
   all.forEach(function(q){ inUse[q]=1; });
   Object.keys(counts).forEach(function(q){ if(!inUse[q]) delete counts[q]; });
   document.getElementById("resPanel").style.display="";
-  SORT={k:"u",d:-1}; SELA=null; HOVA=null;
+  SORT={k:"i",d:1}; SELA=null; HOVA=null;
   renderResults();
   if(isAuto(P.db)) fetchAll(all); else setStatus("");
 }
@@ -1231,7 +1231,7 @@ function openProjectFile(file){
     saveDraft();
     analyse(); renderParseInfo();
     if(P.rows.length && Object.keys(counts).length){
-      SORT=(st.sort&&st.sort.k)?{k:st.sort.k,d:st.sort.d===1?1:-1}:{k:"u",d:-1};
+      SORT=(st.sort&&st.sort.k)?{k:st.sort.k,d:st.sort.d===1?1:-1}:{k:"i",d:1};
       SELA=st.sel||null; HOVA=null;
       document.getElementById("resPanel").style.display="";
       renderResults();
