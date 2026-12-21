@@ -1478,7 +1478,8 @@ window.toggleLang=function(){
 /* 共用：頁首「⋯ 更多工具」選單（放在偏好設定齒輪與語言鈕之前）。新增工具只要在 ITEMS 加一筆。 */
 (function(){
   var ITEMS=[
-    {href:"leave-one-out.html", zh:"揪出那個詞", en:"Leave-One-Out Term Test"}
+    {href:"leave-one-out.html", zh:"揪出那個詞", en:"Leave-One-Out Term Test"},
+    {href:"syntax-checkup.html", zh:"檢索語法健檢", en:"Search Syntax Check-up"}
   ];
   var lang=document.getElementById("langBtn"); if(!lang||document.querySelector(".srmore")) return;
   var css=document.createElement("style"); css.id="srMoreStyle";

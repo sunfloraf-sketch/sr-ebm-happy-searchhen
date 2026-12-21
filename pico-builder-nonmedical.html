@@ -616,7 +616,7 @@
    在齒輪勾「在這台電腦記住我的輸入」才長期保存在這台電腦（localStorage）。NCBI API key 一律不存。
    這段要放在 <head> 最前面，讓各工具讀取暫存之前就生效。 */
 (function(){
-  var DATA=["sr_pico_draft","sr_pico_snapshot","sr_pico_nm_draft","sr_pico_nm_snapshot","sr_pubmed_mesh_v4","sr_loo_draft"], FLAG="sr_remember_input";
+  var DATA=["sr_pico_draft","sr_pico_snapshot","sr_pico_nm_draft","sr_pico_nm_snapshot","sr_pubmed_mesh_v4","sr_loo_draft","sr_press_draft"], FLAG="sr_remember_input";
   var LS,SS; try{ LS=window.localStorage; SS=window.sessionStorage; }catch(e){ return; }
   if(!LS||!SS||!window.Storage) return;
   var P=Storage.prototype, g=P.getItem, s=P.setItem, r=P.removeItem, block=false;
@@ -6154,7 +6154,8 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
 /* 共用：頁首「⋯ 更多工具」選單（放在偏好設定齒輪與語言鈕之前）。新增工具只要在 ITEMS 加一筆。 */
 (function(){
   var ITEMS=[
-    {href:"leave-one-out.html", zh:"揪出那個詞", en:"Leave-One-Out Term Test"}
+    {href:"leave-one-out.html", zh:"揪出那個詞", en:"Leave-One-Out Term Test"},
+    {href:"syntax-checkup.html", zh:"檢索語法健檢", en:"Search Syntax Check-up"}
   ];
   var lang=document.getElementById("langBtn"); if(!lang||document.querySelector(".srmore")) return;
   var css=document.createElement("style"); css.id="srMoreStyle";
