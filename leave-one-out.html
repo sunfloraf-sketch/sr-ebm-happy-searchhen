@@ -163,6 +163,30 @@
   .tippanel .tipintro{font-size:12.5px;color:#4b5650;line-height:1.65;margin:6px 0 2px}
   @media(min-width:1001px){.sh-sub>span{max-width:calc(100% - 352px)}body:not(.en) .sh-sub>span[data-zh],body.en .sh-sub>span[data-en]{display:block}}   /* 說明文字寬度對齊左側功能欄（右欄 330px＋間距 22px） */
   .sh-sub .subname{display:block;color:#c0392b;font-weight:800;font-size:20px;line-height:1.35;margin-bottom:4px;letter-spacing:.5px}
+  .tsm{position:absolute;z-index:10000;width:340px;max-width:calc(100vw - 16px);background:#fff;border:1px solid #D5DCE0;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.16);padding:8px;font-size:13px}
+  .tsmh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;color:var(--sh-ink,#23302A);padding:2px 4px 6px}
+  .tsmx{background:none;border:0;font-size:18px;line-height:1;color:#8a949a;cursor:pointer;padding:0 4px}
+  .tsmx:hover{color:#c0392b}
+  .tsmn{color:#c0392b;font-size:12.5px;padding:0 4px 6px;line-height:1.55}
+  .tsmrow{display:flex;align-items:center;gap:2px}
+  .tsmo{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;color:var(--sh-green-d,#1F4538);opacity:.8}
+  .tsmo:hover{opacity:1;background:#EEF2EF}
+  .tsmo0{visibility:hidden}
+  .tsmi{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:8px 6px;font:inherit;color:#23302A;cursor:pointer}
+  .tsmi:hover,.tsmi:focus-visible{background:#F1F4F2;outline:none}
+  .tsmi b{color:var(--sh-green-d,#1F4538);min-width:22px}
+  .tsml{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tsmc{font-size:12px;color:var(--sh-green-d,#1F4538);white-space:nowrap}
+  .tsmi.done .tsmc{color:#8a949a}
+  .tsmf{font-size:11.5px;color:var(--mut);padding:6px 4px 2px;line-height:1.5;border-top:1px solid #EEF1F2;margin-top:4px}
+  .dbswm{position:fixed;inset:0;z-index:10001;background:rgba(20,28,25,.38);display:flex;align-items:center;justify-content:center;padding:16px}
+  .dbswc{background:#fff;border-radius:12px;max-width:460px;width:100%;padding:18px 20px 16px;box-shadow:0 12px 36px rgba(0,0,0,.22)}
+  .dbswc h3{margin:0 0 8px;font-size:16px;color:var(--sh-ink,#23302A)}
+  .dbswc p{margin:0 0 8px;font-size:13.5px;line-height:1.65;color:#3a4540}
+  .dbswc p b{color:#c0392b}
+  .dbswc .dbswn{font-size:12.5px;color:var(--mut)}
+  .dbswc .dbswn a{color:var(--sh-green-d,#1F4538)}
+  .dbswb{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
   .panel h2.inh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
   .projbtns{display:flex;gap:4px;flex-wrap:wrap}
   .projb{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:4px 8px;border-radius:7px;font:inherit;font-size:12.5px;font-weight:600;color:var(--sh-green-d);cursor:pointer}
@@ -899,7 +923,7 @@ function bindRows(){
       if(e.target.closest("a.pmlink")) return;   // 點 PubMed 連結：只開新分頁，不複製、不選列
       var ut=e.target.closest("td.u");
       if(ut){ var row=P.rows.filter(function(r){ return r.aid===a; })[0];
-        if(row){ if(P.db==="pubmed") copyText(twoStepText(row),null,function(){ toast(ut,T("已複製兩步驟查法（#1 NOT #2）","Two-step search copied (#1 NOT #2)")); });
+        if(row){ if(P.db==="pubmed") twoStepMenu(ut,row,"");
           else copyText(row.qUnique,null,function(){ toast(ut,T("已複製獨有文獻檢索式","Unique-records string copied")); }); } }
       if(e.target.closest("input")){ SELA=a; } else SELA=(SELA===a?null:a);
       applyHl();
@@ -913,13 +937,53 @@ function cval(q){ return q===""?0:counts[q]; }
 // PubMed：筆數旁加超連結，開啟該版檢索式在 PubMed 的檢索結果
 function pmLink(q,kind){
   if(!P||P.db!=="pubmed"||!q) return "";
-  var t=kind==="u"?T("在 PubMed 開啟獨有文獻（由 API 取得 PMID 後開啟；超過 "+UNIQ_MAX+" 篇改複製兩步驟查法）","Open the unique records in PubMed (PMIDs fetched via the API; over "+UNIQ_MAX+", the two-step search is copied instead)"):T("在 PubMed 開啟這一版的檢索結果","Open this version’s results in PubMed");
+  var t=kind==="u"?T("在 PubMed 開啟獨有文獻（由 API 取得 PMID，再 AND 測試詞以標亮；超過 "+UNIQ_MAX+" 篇改開兩步驟查法選單）","Open the unique records in PubMed (PMIDs fetched via the API, then AND the test term so it is highlighted; over "+UNIQ_MAX+", the two-step search menu opens instead)"):T("在 PubMed 開啟這一版的檢索結果","Open this version’s results in PubMed");
   var SVG='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>';
   if(kind==="u") return '<a class="pmlink pmu" data-noauto href="#" data-q="'+esc(q)+'" title="'+t+'" aria-label="'+t+'">'+SVG;
+  if(("https://pubmed.ncbi.nlm.nih.gov/?term="+encodeURIComponent(q)).length>PM_URL_MAX) return "";   // 太長 PubMed 會 400：不給連結（仍可點數字複製）
   return '<a class="pmlink" data-noauto href="https://pubmed.ncbi.nlm.nih.gov/?term='+encodeURIComponent(q)+'" target="_blank" rel="noopener" title="'+t+'" aria-label="'+t+'"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>';
 }
 // 獨有文獻：含 NOT 的檢索式太長，PubMed 網站會回 400。改由 API（POST，不受網址長度限制）先取 PMID，再以 PMID 清單開啟 PubMed
-var UNIQ_MAX=400;
+var PM_URL_MAX=7000;   // PubMed 網址長度上限（超過會 400），超過就不給連結
+var UNIQ_MAX=200;   // PMID 加 [pmid] 標籤再 AND 測試詞，網址較長，上限 200 篇
+// 兩步驟查法小選單：#1、#2、#3 分三次複製（選單保持開著，可依序點）
+function twoStepMenu(anchor,r,note){
+  var old=document.getElementById("tsMenu"); if(old) old.remove();
+  var items=[
+    ["1",T("完整檢索策略","Full search strategy"),P.qTotal],
+    ["2",T("測試詞不加入時","Without the test term")+"（"+r.term+"）",r.qWithout],
+    ["3","#1 NOT #2","#1 NOT #2"]
+  ];
+  var m=document.createElement("div"); m.id="tsMenu"; m.className="tsm"; m.setAttribute("role","menu");
+  m.innerHTML='<div class="tsmh">'+T("兩步驟查法：在 PubMed 依序貼上執行","Two-step search: paste and run these in PubMed, in order")+'<button type="button" class="tsmx" aria-label="'+T("關閉","Close")+'">×</button></div>'
+    +(note?'<div class="tsmn">'+esc(note)+'</div>':'')
+    +items.map(function(it){
+      // #1、#2 網址不太長時，加上 PubMed 查詢結果連結（#3 是檢索歷史組合，無法用網址開）
+      // 三個連結都開在同一個具名分頁（srPubmed）：#1、#2 依序進入同一分頁的 PubMed 檢索歷史，#3 開 Advanced 頁組合
+      var u=it[0]!=="3"?"https://pubmed.ncbi.nlm.nih.gov/?term="+encodeURIComponent(it[2]):"https://pubmed.ncbi.nlm.nih.gov/advanced/",
+          tt=it[0]!=="3"?T("在 PubMed 開啟查詢結果（與 #1、#2、#3 同一個分頁）","Open the results in PubMed (same tab for #1, #2 and #3)"):T("在同一個 PubMed 分頁開啟 Advanced，於檢索歷史組合 #1 NOT #2","Open PubMed Advanced in the same tab to combine #1 NOT #2 from the search history"),
+          lk=(u.length<=PM_URL_MAX)?'<a class="tsmo" href="'+u+'" target="srPubmed" title="'+tt+'" aria-label="'+tt+'"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>':'<span class="tsmo tsmo0"></span>';
+      return '<div class="tsmrow"><button type="button" class="tsmi" role="menuitem" data-k="'+it[0]+'" title="'+esc(it[2].length>300?it[2].slice(0,300)+"…":it[2])+'"><b>#'+it[0]+'</b><span class="tsml">'+esc(it[1])+'</span><span class="tsmc">'+T("複製","Copy")+'</span></button>'+lk+'</div>'; }).join("")
+    +'<div class="tsmf">'+T("#3 的 #1、#2 請換成 PubMed 檢索歷史（Advanced）中的實際編號。","In #3, replace #1 and #2 with the actual numbers in PubMed’s search history (Advanced).")+'</div>';
+  document.body.appendChild(m);
+  var rc=anchor.getBoundingClientRect(), w=m.offsetWidth, hgt=m.offsetHeight;
+  var left=Math.min(Math.max(8,rc.right-w), window.innerWidth-w-8), top=rc.bottom+6;
+  if(top+hgt>window.innerHeight-8) top=Math.max(8,rc.top-hgt-6);
+  m.style.left=(left+window.scrollX)+"px"; m.style.top=(top+window.scrollY)+"px";   // 以頁面座標定位，捲動時跟著表格走
+  function close(){ m.remove(); document.removeEventListener("mousedown",outside,true); document.removeEventListener("keydown",onKey,true); }
+  function outside(e){ if(!m.contains(e.target)) close(); }
+  function onKey(e){ if(e.key==="Escape"){ e.preventDefault(); close(); } }
+  setTimeout(function(){ document.addEventListener("mousedown",outside,true); },0);
+  document.addEventListener("keydown",onKey,true);
+  m.addEventListener("click",function(e){
+    e.stopPropagation();
+    if(e.target.closest(".tsmx")){ close(); return; }
+    var b=e.target.closest(".tsmi"); if(!b) return;
+    var it=items[+b.getAttribute("data-k")-1];
+    copyText(it[2],null,function(){ b.classList.add("done"); b.querySelector(".tsmc").textContent=T("已複製 ✓","Copied ✓"); });
+  });
+  var f=m.querySelector(".tsmi"); if(f) f.focus();
+}
 function twoStepText(r){
   return T("在 PubMed 依序執行：\n\n#1 完整檢索策略\n","Run these in PubMed, in order:\n\n#1 Full search strategy\n")+P.qTotal
     +T("\n\n#2 測試詞不加入時（"+r.term+"）\n","\n\n#2 Without the test term ("+r.term+")\n")+r.qWithout
@@ -944,15 +1008,16 @@ async function openUnique(a){
     var r=await esearchIds(row.qUnique,UNIQ_MAX);
     if(!r.count){ if(w) w.close(); toast(a,T("沒有獨有文獻","No unique records")); return; }
     if(r.count<=UNIQ_MAX){
-      var url="https://pubmed.ncbi.nlm.nih.gov/?term="+encodeURIComponent(r.ids.join(" "));
+      // PMID 清單再 AND 測試詞：獨有文獻都符合測試詞，篇數不變；PubMed 會標亮測試詞，方便判斷是否為雜訊
+      var url="https://pubmed.ncbi.nlm.nih.gov/?term="+encodeURIComponent("("+r.ids.map(function(id){ return id+"[pmid]"; }).join(" OR ")+") AND ("+row.term+")");
       if(w) w.location.href=url; else window.open(url,"_blank");
       return;
     }
     if(w) w.close();
-    copyText(twoStepText(row),null,function(){ toast(a,T("獨有 "+fmt(r.count)+" 篇，超過 "+UNIQ_MAX+" 篇無法直接開啟；已複製兩步驟查法","Unique: "+fmt(r.count)+" — too many to open directly; the two-step search has been copied")); });
+    twoStepMenu(a,row,T("獨有 "+fmt(r.count)+" 篇，超過 "+UNIQ_MAX+" 篇無法直接開啟，請分三次查詢。","Unique: "+fmt(r.count)+" — too many to open directly; run these three searches instead."));
   }catch(err){
     if(w) w.close();
-    copyText(twoStepText(row),null,function(){ toast(a,T("無法向 PubMed 取得 PMID；已複製兩步驟查法","Couldn’t fetch PMIDs; the two-step search has been copied")); });
+    twoStepMenu(a,row,T("無法向 PubMed 取得 PMID，請分三次查詢。","Couldn’t fetch PMIDs; run these three searches instead."));
   }
 }
 document.addEventListener("click",function(e){
@@ -1023,7 +1088,7 @@ function renderResults(){
     h.push('<tr data-i="'+r.i+'" data-a="'+r.aid+'"'+(r.aid===SELA?' class="sel"':'')+'><td class="rk">'+(r.i+1)+'</td>'+(multi?'<td class="cn">'+r.cno+'</td>':'')+'<td class="tm">'+esc(r.term)+'<span class="tags">'+tagsHtml(x,st.maxU,r.i===st.topI)+'</span>'
       +((r.same&&r.ctx)?'<div class="ctx" title="'+esc(r.ctx)+'">'+T("於 ","in ")+esc(r.ctx.length>90?r.ctx.slice(0,88)+"…":r.ctx)+'</div>':'')+'</td>'
       +'<td class="n">'+cntCell(r.qWithout)+'</td>'
-      +'<td class="n u" title="'+(P.db==="pubmed"?T("點一下複製兩步驟查法：#1 完整檢索策略、#2 測試詞不加入時，再查 #1 NOT #2","Click to copy the two-step search: #1 full strategy, #2 without the term, then #1 NOT #2"):T("點一下複製獨有文獻的檢索式（完整檢索策略 NOT 測試詞不加入時的檢索式）","Click to copy the unique-records string (full strategy NOT without)"))+'">'+uHtml(x,st.maxU,tot)+'</td></tr>');
+      +'<td class="n u" title="'+(P.db==="pubmed"?T("點一下開啟兩步驟查法選單：分三次複製 #1 完整檢索策略、#2 測試詞不加入時、#3 #1 NOT #2","Click for the two-step search menu: copy #1 full strategy, #2 without the term, #3 #1 NOT #2 one at a time"):T("點一下複製獨有文獻的檢索式（完整檢索策略 NOT 測試詞不加入時的檢索式）","Click to copy the unique-records string (full strategy NOT without)"))+'">'+uHtml(x,st.maxU,tot)+'</td></tr>');
   });
   h.push('</tbody></table></div>');
   var zh=["點擊特定欄位標題可排序","點擊特定列可在完整檢索策略中標出該詞"],
@@ -1311,8 +1376,34 @@ function loadEx(n){
   runAll();
 }
 
+// 切換資料庫：已有輸入時先提醒（不會自動轉換語法），選「清空並切換」或「維持原資料庫」
+function dbSwitchAsk(from,to,done){
+  var old=document.getElementById("dbSwM"); if(old) old.remove();
+  var m=document.createElement("div"); m.id="dbSwM"; m.className="dbswm";
+  m.innerHTML='<div class="dbswc" role="dialog" aria-modal="true" aria-labelledby="dbSwT">'
+    +'<h3 id="dbSwT">'+T("切換資料庫","Switch database")+'</h3>'
+    +'<p>'+T("切換資料庫<b>不會自動轉換檢索語法</b>：欄位標籤（如 PubMed 的 [ti]、[mh]）、切截與鄰近寫法各資料庫不同，沿用原本的檢索式可能查不到或出錯。",
+            "Switching databases <b>does not convert the search syntax</b>: field tags (e.g. PubMed’s [ti], [mh]), truncation and proximity differ between databases, so the current strings may fail or return nothing.")+'</p>'
+    +'<p class="dbswn">'+T('需要轉換語法，可先用 <a href="syntax-converter.html" target="_blank" rel="noopener">資料庫檢索語法轉換器 ↗</a>，再貼回概念框。','To convert the syntax, use the <a href="syntax-converter.html" target="_blank" rel="noopener">Syntax Converter ↗</a> and paste the result back.')+'</p>'
+    +'<div class="dbswb"><button type="button" class="gobtn" data-a="clear">'+T("清空輸入，切換到 ","Clear input and switch to ")+esc(DB_LABEL[to])+'</button>'
+    +'<button type="button" class="gobtn ghost" data-a="keep">'+T("維持 ","Keep ")+esc(DB_LABEL[from])+T("（不切換）"," (don’t switch)")+'</button></div></div>';
+  function close(ok){ m.remove(); document.removeEventListener("keydown",onKey,true); done(ok); }
+  function onKey(e){ if(e.key==="Escape"){ e.preventDefault(); close(false); } }
+  m.addEventListener("click",function(e){ var b=e.target.closest("button[data-a]"); if(b) close(b.getAttribute("data-a")==="clear"); else if(e.target===m) close(false); });
+  document.addEventListener("keydown",onKey,true);
+  document.body.appendChild(m);
+  m.querySelector('button[data-a="keep"]').focus();
+}
 document.getElementById("db").addEventListener("change",function(){
-  var nd=curDb();
+  var sel=this, nd=curDb();
+  if(lastDb && nd!==lastDb && conceptTexts().some(function(t){ return String(t||"").trim(); })){
+    var from=lastDb; sel.value=from;   // 先維持原資料庫，等使用者決定
+    dbSwitchAsk(from,nd,function(ok){
+      if(ok){ sel.value=nd; clearAll(); syncMode(); saveDraft(); srCount("loo-db-switch-clear","揪出那個詞-切換資料庫清空"); }
+      sel.focus();
+    });
+    return;
+  }
   if(lastDb && nd!==lastDb){
     cancelFetch();
     DB_STORE[lastDb]={c:counts,m:meta};
