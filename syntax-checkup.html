@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<!--
+  SR x EBM Happy SearchHen (搜尋策略生成雞)
+  Copyright (c) 2026 Ching-Ju Fang (方靜如). All rights reserved. 著作權所有，保留一切權利。
+
+  允許：透過官方網址免費線上使用，用於個人、教學、研究或臨床工作，並請依建議格式引用。
+        使用本工具產生的檢索策略與輸出內容，歸使用者自由運用。
+  禁止：未經作者書面同意，不得複製、修改、改作、翻譯本工具的程式碼、介面、圖像或文字；
+        不得將本工具或其衍生版本放置於其他網站、伺服器或平台（含鏡像、iframe 嵌入）；
+        不得再散布、轉授權或作商業利用。
+
+  PERMITTED: free online use at the official address below for personal, educational,
+  research or clinical work; please cite. Output you create with the tool is yours to use.
+  NOT PERMITTED without the author's prior written consent: copying, modifying, adapting or
+  translating this code, interface, images or text; re-hosting on another website, server or
+  platform (including mirrors and iframe embedding); redistribution, sublicensing, commercial use.
+
+  使用條款 / Terms: https://github.com/sunfloraf-sketch/sr-ebm-happy-searchhen/blob/main/LICENSE
+  官方網址 / Official: https://sunfloraf-sketch.github.io/sr-ebm-happy-searchhen/
+  引用 / Cite: Fang CJ, SR x EBM Happy SearchHen. doi:10.5281/zenodo.21960702
+-->
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>檢索語法健檢 · Search Syntax Check-up</title>
+<meta name="description" content="檢索語法健檢（挑錯雞）：參考 PRESS 2015 的六個元素，以固定規則逐行檢查檢索式的括號、運算元、鄰近語法、行號引用、欄位標籤與引號。">
+<style>
+  :root{--bg:#F2F4F6;--card:#FFFFFF;--ink:#23282D;--mut:#66717A;--line:#D5DCE2;--brand:#DDE3E7;--brand2:#617B76;--accent:#EEF2F5;--code:#1E2327;--codebg:#FAFBFC;--warn:#7B6840;--warnbg:#F3F1E6;--ok:#4E6065;--deco:#7E9994;--deco2:#617B76}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI","Noto Sans TC",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;font-size:15px}
+  header{background:linear-gradient(135deg,#1D2328 0%, #374047 45%, #606B74 100%);color:#fff;padding:20px 24px;font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans TC",Roboto,Arial,sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 0 rgba(255,255,255,.06)}
+  header .row{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  header h1{margin:0;font-size:20px;font-weight:650}
+  header p{margin:4px 0 0;font-size:13px;opacity:.9}
+  .toplinks{display:flex;gap:10px;align-items:center}
+  .navlink{background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(231,236,240,.94));border:1px solid rgba(255,255,255,.96);color:#25292D;padding:6px 14px;border-radius:20px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 3px rgba(0,0,0,.10)}
+  .navlink:hover{background:linear-gradient(180deg,#FFFFFF,#E8EEF1)}
+  main{max-width:1080px;margin:0 auto;padding:22px 24px 60px}
+  .panel{background:linear-gradient(180deg,#FFFFFF 0%, #FCFDFD 100%);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:18px;position:relative}
+  .panel h2{margin:0 0 4px;font-size:15px;color:var(--brand2)}
+  .panel .sub{font-size:12px;color:var(--mut);margin-bottom:10px}
+  label.fld{display:block;font-weight:600;font-size:13px;margin-bottom:6px;color:var(--mut)}
+  .controls{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-end}
+  select,textarea,input[type=text]{font-family:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:9px 11px;color:var(--ink);background:linear-gradient(180deg,#FFFFFF,#F7F9FA)}
+  select{min-width:170px;cursor:pointer}
+  .autobar{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .autobar textarea{flex:1;min-width:280px;min-height:120px;line-height:1.6;font-family:"SF Mono",Consolas,monospace;font-size:13px}
+  .gobtn{background:linear-gradient(180deg,#F1F4F6,#D7DEE3);color:#25292D;border:1px solid #BFC8CF;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 5px rgba(0,0,0,.08)}
+  .gobtn:hover{background:linear-gradient(180deg,#F7F9FA,#CDD6DC)}
+  .review{margin-top:12px;font-size:12.5px;color:var(--mut)}
+  .review table{border-collapse:collapse;width:100%;margin-top:6px}
+  .review td{border:1px solid var(--line);padding:5px 9px;vertical-align:top}
+  .review td.k{font-family:"SF Mono",Consolas,monospace;font-weight:700;color:var(--brand2);white-space:nowrap;width:120px}
+  .badge{display:inline-block;font-size:11px;border-radius:8px;padding:1px 7px;margin-right:5px}
+  .bA{background:#ede9fe;color:#5b21b6}.bB{background:#dcfce7;color:#166534}.bC{background:#fef9c3;color:#854d0e}.bD{background:#dbeafe;color:#1e40af}.bS{background:#f3f4f6;color:#374151}
+  .removed{margin-top:14px;border:1px solid #f0a24b;background:#fff7ed;border-radius:8px;padding:10px 12px}
+  .removed .rh{font-weight:600;color:#b45309;font-size:12.5px;margin-bottom:8px}
+  .rrow{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+  .rword{font-family:"SF Mono",Consolas,monospace;font-size:13px;min-width:150px}
+  .rrow select{min-width:120px;font-size:12.5px;padding:4px 8px}
+  .stackset{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin-top:8px}
+  .stackcol{flex:1 1 0;min-width:150px}
+  .stackcol label{display:block;font-weight:600;font-size:13px;margin-bottom:6px;color:var(--brand2)}
+  .stackcol textarea{width:100%;min-height:130px;resize:vertical;line-height:1.7;font-family:"SF Mono",Consolas,monospace;font-size:13px}
+  .opmid{display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ok);font-size:12.5px;line-height:1.5;white-space:pre-line;text-align:center;padding:0 4px;align-self:center;cursor:help}
+  .splithint{background:#fff4e5;border:1px solid #f0a24b;border-left:5px solid #e67700;border-radius:10px;padding:12px 16px;margin-bottom:14px;color:#7a3d00;font-size:13px}
+  .splithint .shh{font-weight:700;font-size:14px;margin-bottom:5px;color:#b34700}
+  .splithint p{margin:4px 0}
+  .solowrap{margin-top:12px}
+  .solowrap input,.solowrap textarea{width:100%;font-family:"SF Mono",Consolas,monospace;font-size:13px}
+  .solowrap textarea{min-height:42px;resize:vertical;line-height:1.55}
+  .hint{font-size:12px;color:var(--mut);margin-top:8px;line-height:1.75}
+  .out{background:var(--card);border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-bottom:14px}
+  .out h3{margin:0;padding:11px 14px;font-size:14px;background:linear-gradient(180deg,#F4F7F8,#E9EEF1);color:#32383D;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;box-shadow:inset 3px 0 0 var(--deco)}
+  .out pre{margin:0;padding:13px 14px;white-space:pre-wrap;word-break:break-word;font-family:"SF Mono",Consolas,monospace;font-size:13px;color:var(--code);background:var(--codebg);min-height:40px}
+  .btnrow{display:flex;gap:8px}
+  .copy{background:linear-gradient(180deg,#F3F6F7,#DCE3E7);color:#25292D;border:1px solid #C6CFD5;border-radius:6px;padding:4px 12px;font-size:12px;cursor:pointer;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.88),0 1px 3px rgba(0,0,0,.08)}
+  .copy:hover{background:linear-gradient(180deg,#FAFBFC,#D3DBE0)}.copy.done{background:linear-gradient(180deg,#EEF2F4,#D7DEE2);color:#25292D}
+  .sendbtn{background:var(--deco2);color:#fff;border:1px solid #55706B;border-radius:6px;padding:4px 12px;font-size:12px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-block}
+  .sendbtn:hover{background:#55706B}
+  .pmnote{padding:8px 14px;background:var(--warnbg);color:var(--warn);font-size:12px;border-top:1px dashed var(--line)}
+  .foot{font-size:12px;color:var(--mut);margin-top:20px;text-align:center;line-height:1.7}
+  /* ---- 統一導覽列 ---- */
+  .hbar{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .brand{text-decoration:none;color:#fff;flex-shrink:0}
+  .brand h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+  .toolnav{display:flex;gap:8px;flex-wrap:wrap;flex:1;margin-left:4px}
+  .toolbtn{text-decoration:none;color:rgba(255,255,255,.90);background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.26);padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;white-space:nowrap;transition:background .15s,color .15s}
+  .toolbtn:hover{background:rgba(255,255,255,.20);color:#fff}
+  .toolbtn.active{background:#FFFFFF;color:#1D2328;border:1px solid #FFFFFF;box-shadow:0 2px 10px rgba(0,0,0,.28);cursor:default;font-weight:700}
+  .subtitle{max-width:1200px;margin:10px auto 0;font-size:13px;opacity:.92;color:#fff}
+  [data-en]{display:none}
+  body.en [data-zh]{display:none} body.en [data-en]{display:revert}
+  /* 全域 title 提示：比照 ⓘ（黑底白字），取代瀏覽器原生灰底提示 */
+  #gtip{position:fixed;z-index:9999;max-width:240px;white-space:normal;text-align:left;background:#1c2733;color:#fff;font-size:11.5px;font-weight:400;line-height:1.55;padding:8px 10px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none;opacity:0;transition:opacity .12s;display:none}
+  #gtip.show{opacity:1}
+  #gtip::after{content:"";position:absolute;left:var(--ax,50%);transform:translateX(-50%);border:6px solid transparent}
+  #gtip.above::after{top:100%;border-top-color:#1c2733}
+  #gtip.below::after{bottom:100%;border-bottom-color:#1c2733}
+
+  /* ===== Landing-style 頁頭／頁尾／背景（與 landing 一致） ===== */
+  :root{--sh-paper:#F3F0E8;--sh-paper2:#FBF9F4;--sh-ink:#23302A;--sh-mut:#6C726B;--sh-line:#E5E0D4;--sh-green:#2A5A49;--sh-green-d:#1F4538;--sh-amber:#AE7430;--shw:1280px}
+  html,body{background:var(--sh-paper) !important}
+  header.sh{background:rgba(243,240,232,.94);color:var(--sh-ink);padding:0;box-shadow:none;border-bottom:1px solid var(--sh-line);font-family:inherit}
+  header.sh .sh-in{max-width:var(--shw,1200px);margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+  header.sh .sh-logo{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--sh-green-d)}
+  header.sh .sh-logo svg{width:37px;height:40px;flex:0 0 auto;display:block}
+  header.sh .sh-wm{display:flex;flex-direction:column;line-height:1.12}
+  header.sh .sh-wm b{font-size:16px;font-weight:800;letter-spacing:.2px;color:var(--sh-green-d)}
+  header.sh .sh-wm i{font-style:normal;font-size:11px;color:var(--sh-mut);letter-spacing:3px}
+  header.sh .sh-sp{flex:1}
+  header.sh .sh-nav{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center}
+  header.sh a.sh-link{background:none;border:0;box-shadow:none;border-radius:0;padding:6px 4px;color:var(--sh-ink);font-size:14px;font-weight:600;text-decoration:none;position:relative;cursor:pointer;white-space:nowrap}
+  header.sh a.sh-link:hover{background:none;color:var(--sh-amber)}
+  header.sh a.sh-link.active{background:none;border:0;box-shadow:none;color:var(--sh-green-d);font-weight:700}
+  header.sh a.sh-link.active::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--sh-amber);border-radius:2px}
+  header.sh button.sh-lang{background:transparent;border:1px solid var(--sh-line);color:var(--sh-ink);padding:6px 13px;border-radius:20px;cursor:pointer;font-size:12.5px;font-weight:600;box-shadow:none}
+  header.sh button.sh-lang:hover{border-color:var(--sh-green);color:var(--sh-green-d);background:transparent}
+  .sh-sub{max-width:var(--shw,1200px);margin:0 auto;padding:14px 24px 0;font-size:13px;color:var(--sh-mut)}
+  footer.shfoot{margin-top:24px;border-top:1px solid var(--sh-line);background:var(--sh-paper2)}
+  footer.shfoot .shfoot-in{max-width:var(--shw,1200px);margin:0 auto;padding:22px 24px 32px;color:var(--sh-mut);font-size:12.5px;line-height:1.7;text-align:left}
+  footer.shfoot p{margin:0 0 8px}
+  footer.shfoot a{color:var(--sh-green-d)}
+  footer.shfoot .frow{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline;margin-top:6px}
+  footer.shfoot .brandline{font-weight:700;color:var(--sh-ink)}
+  /* 切換頁面時位置一致：統一寬度、頁頭字型／高度，預留捲軸空間，目前頁不加粗 */
+  html{scrollbar-gutter:stable}
+  /* 頁內捲動區滾軸：平時隱形，滑鼠移入才出現（樣式 C，Flora 11-16）；整頁滾軸不變 */
+  body *::-webkit-scrollbar{width:7px;height:7px}
+  body *::-webkit-scrollbar-track,body *::-webkit-scrollbar-corner{background:transparent}
+  body *::-webkit-scrollbar-thumb{background:transparent;border-radius:7px}
+  body *:hover::-webkit-scrollbar-thumb{background:#9AA5AB}
+  body *::-webkit-scrollbar-thumb:hover{background:#7F8C96}
+  @supports not selector(::-webkit-scrollbar){ body *{scrollbar-width:thin;scrollbar-color:transparent transparent} body *:hover{scrollbar-color:#9AA5AB transparent} }
+  main{max-width:1280px}
+  header.sh{font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
+  header.sh .sh-in{min-height:64px;box-sizing:border-box;line-height:1.5}
+  header.sh a.sh-link,header.sh button.sh-lang{line-height:1.5}
+  header.sh button.sh-lang{width:80px;box-sizing:border-box;text-align:center;padding-left:0;padding-right:0;white-space:nowrap}
+  header.sh a.sh-link.active{font-weight:600}
+  /* ===== 抽一個字測試頁 ===== */
+  main.pxmain{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
+  .pxtool{min-width:0}
+  .pxside{position:sticky;top:14px}
+  .pxside .panel h2{color:var(--sh-green-d)}
+  @media(max-width:1000px){main.pxmain{grid-template-columns:1fr}.pxside{position:static}}
+  .excard{display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-top:10px;cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,box-shadow .15s}
+  .excard:hover{border-color:var(--sh-green);box-shadow:0 2px 10px rgba(31,69,56,.10)}
+  .exn{flex:0 0 auto;font-size:12px;font-weight:700;border-radius:7px;padding:3px 9px;margin-top:1px;white-space:nowrap;background:#F1F2EF;color:#4E5752;border:1px solid #DEE1DC;min-width:82px;text-align:center;box-sizing:border-box}
+  .ext b{display:block;font-size:14px;color:var(--sh-ink);line-height:1.4}
+  .ext i{display:block;font-style:normal;font-size:12px;color:var(--mut);margin-top:3px;line-height:1.5}
+  .tippanel ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#4b5650;line-height:1.65}
+  .tippanel li{margin:0 0 6px}
+  .tippanel li b{color:var(--sh-ink)}
+  body.en .tippanel ul.blk[data-en]{display:block}
+  .panel h2 .h2note{margin-left:10px;font-size:12.5px;font-weight:600;color:var(--mut)}
+  .tippanel h3.tipsub{margin:14px 0 2px;font-size:13.5px;color:var(--sh-green-d)}
+  .tippanel ul.sub{margin:4px 0 0;padding-left:16px;list-style:circle}
+  .tippanel li[data-tk]{border-radius:6px;transition:background-color .6s,box-shadow .6s}
+  .tippanel li[data-tk].flash{background-color:#FBF0DA;box-shadow:0 0 0 4px #FBF0DA}
+  .tag.tl{cursor:pointer}
+  .tag.tl:hover{text-decoration:underline dotted;text-underline-offset:3px}
+  .tippanel .tipintro{font-size:12.5px;color:#4b5650;line-height:1.65;margin:6px 0 2px}
+  @media(min-width:1001px){.sh-sub>span{max-width:calc(100% - 352px)}body:not(.en) .sh-sub>span[data-zh],body.en .sh-sub>span[data-en]{display:block}}   /* 說明文字寬度對齊左側功能欄（右欄 330px＋間距 22px） */
+  .sh-sub .subname{display:block;color:#c0392b;font-weight:800;font-size:20px;line-height:1.35;margin-bottom:4px;letter-spacing:.5px}
+  .panel h2.inh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .projbtns{display:flex;gap:4px;flex-wrap:wrap}
+  .projb{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:4px 8px;border-radius:7px;font:inherit;font-size:12.5px;font-weight:600;color:var(--sh-green-d);cursor:pointer}
+  .projb:hover{background:#EEF2EF}
+  .lobtns{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .gobtn.ghost{background:linear-gradient(180deg,#FBFCFC,#E8EDF0);color:#25292D;border:1px solid #CCD4DA;font-weight:600}
+  .gobtn:disabled{opacity:.55;cursor:default}
+  #status{font-size:12.5px;color:var(--mut)}
+  /* ===== PRESS 自我檢查頁 ===== */
+  :root{--p-err:#c0392b;--p-chk:#8A5A12;--p-tip:#3F6273;--p-errb:#FBE3DF;--p-chkb:#FAEBC8;--p-tipb:#DDE9EF}
+  #q{width:100%;min-height:210px;resize:vertical;line-height:1.65;font-family:"SF Mono",Consolas,monospace;font-size:13px}
+  .dbinfo{font-size:12.5px;color:var(--mut);padding-bottom:9px;flex:1;min-width:200px}
+  .dbinfo.need{color:var(--p-err);font-weight:600}
+  .s-err,.tippanel li b.s-err{color:var(--p-err)}.s-chk,.tippanel li b.s-chk{color:var(--p-chk)}.s-tip,.tippanel li b.s-tip{color:var(--p-tip)}
+  .stale{font-size:13px;color:#c0392b;margin:2px 0 10px}
+  .stale[hidden]{display:none}
+  .psum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+  .pel{display:flex;flex-direction:column;justify-content:flex-start;width:100%;text-align:left;font:inherit;background:none;border:0;border-top:2px solid #9FB3AA;border-radius:0;padding:8px 4px 4px;color:var(--ink)}
+  button.pel{cursor:pointer}button.pel:hover b{color:var(--sh-green-d);text-decoration:underline;text-underline-offset:3px}
+  .pel b{display:block;font-size:12.5px;line-height:1.4;font-weight:700}
+  .pel span.pc{display:block;font-size:12.5px;margin-top:5px;line-height:1.5}
+  .pel.off{border-top:1px solid var(--line);padding-top:9px;color:var(--mut)}.pel.off b{font-weight:600}
+  .pel .ok{color:var(--sh-green-d);font-weight:600}
+  @media(max-width:860px){.psum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .pfixbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;margin:0 0 12px}
+  .pview{border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-family:"SF Mono",Consolas,monospace;font-size:13px;line-height:1.7;margin-bottom:14px}
+  .pl{display:grid;grid-template-columns:46px minmax(0,1fr);border-bottom:1px solid #EEF1F3}
+  .pl:last-child{border-bottom:0}
+  .pl .no{padding:6px 8px 6px 0;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums;border-right:1px solid #EEF1F3;user-select:none}
+  .pl.err .no{color:var(--p-err);font-weight:700}.pl.chk .no{color:var(--p-chk);font-weight:700}.pl.tip .no{color:var(--p-tip);font-weight:700}
+  .pl .tx{padding:6px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .mk{border-radius:3px;cursor:pointer;color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+  .mk.err{background:var(--p-errb);text-decoration-color:var(--p-err)}.mk.chk{background:var(--p-chkb);text-decoration-color:var(--p-chk)}.mk.tip{background:var(--p-tipb);text-decoration-color:var(--p-tip)}
+  .mk.on{outline:2px solid var(--sh-ink);outline-offset:1px}
+  .pgh{font-size:13.5px;font-weight:700;color:var(--sh-green-d);margin:16px 0 2px;scroll-margin-top:12px}
+  .pf{border-bottom:1px solid #E7EBEE;padding:10px 8px;cursor:pointer;scroll-margin:60px}
+  .pf:hover .ph button{color:var(--sh-amber)}.pf.on{background:#FBF5E6}
+  .pf .ph{display:flex;gap:10px;align-items:baseline;font-size:12.5px;font-weight:700}
+  .pf .ph button{font:inherit;color:var(--sh-green-d);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+  .pf p{margin:4px 0 0;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere}
+  .pf p.fx{color:#4b5650;font-size:13px}
+  .pf .copy{margin-top:8px}
+  .pnone{font-size:13.5px;margin:10px 0 2px;line-height:1.65}
+  .expanel .exn{min-width:74px}
+  .dlang{display:inline-flex;gap:10px;align-items:center;font-size:12.5px;font-weight:400;color:var(--mut);margin-right:6px}
+  .dlang label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+  .dlang input{margin:0;accent-color:var(--sh-green-d)}
+  body.en .dlang{display:none}
+  .dbpick{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 14px;font-size:13.5px}
+  .dbpick label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+  .dbpick input{margin:0;accent-color:var(--sh-green-d)}
+  .ptabs{display:flex;flex-wrap:wrap;gap:2px 18px;border-bottom:1px solid var(--line);margin-bottom:10px}
+  .ptabs[hidden]{display:none}
+  .ptabs button{font:inherit;font-size:14px;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:6px 0;color:#5B666C;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
+  .ptabs button:hover{color:#23282D}
+  .ptabs button.on{color:#23282D;font-weight:700;border-bottom-color:#23282D}
+  .tbd{font-size:11.5px;font-weight:700;line-height:1}
+  .tbd.err{color:var(--p-err)}.tbd.chk{color:var(--p-chk)}.tbd.ok{color:var(--sh-green-d)}.tbd.st{color:var(--mut)}
+  .dbinfo.need{color:#c0392b;font-size:12.5px;min-height:0;padding:4px 0 0}
+  #q[hidden]{display:none}
+  .dlang>span{color:var(--mut)}
+  .ptabs button.empty{color:#A3ADB2}
+  .ptabs button.empty.on{color:#23282D}
+  .ebbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px;font-size:13px}
+  .ebbox[hidden]{display:none}
+  .ebbox label{font-weight:600}
+  .ebbox input{width:260px;max-width:100%;padding:5px 8px;font:inherit;border:1px solid var(--line);border-radius:6px}
+  .ebnote{color:var(--mut);font-size:12.5px}
+  .pwarn{color:#c0392b}
+  .pwarn a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+  .betatag{display:inline-block;margin-left:10px;padding:1px 8px;border:1px solid #c0392b;border-radius:4px;color:#c0392b;font-size:12.5px;font-weight:600;vertical-align:4px;letter-spacing:0}
+  .ptabs .tabadd{font-size:17px;line-height:1;color:var(--sh-green-d);padding:4px 2px;margin-left:-8px;font-weight:600}
+  .ptabs .tabadd:hover{color:#23282D}
+  .ebaddpop{position:absolute;z-index:10000;background:#fff;border:1px solid #D5DCE0;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.16);padding:6px;min-width:250px;font-size:13.5px}
+  .ebaddpop .eah{color:var(--mut);font-size:12.5px;padding:4px 8px 6px}
+  .ebaddpop button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:8px;font:inherit;color:#23302A;cursor:pointer}
+  .ebaddpop button:hover,.ebaddpop button:focus-visible{background:#F1F4F2;outline:none}
+  .ebdel{background:none;border:0;padding:0;font:inherit;font-size:12.5px;color:#c0392b;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+  .ebdel[hidden]{display:none}
+  .srcs{padding-left:18px;font-size:12.5px;line-height:1.6;color:#4b5650}
+  .srcs li{margin-bottom:6px;overflow-wrap:anywhere}
+  .disc{font-size:12.5px;color:#4b5650;margin-top:10px}
+
+.tipintro.presscite{font-weight:700;color:#c0392b;border-top:1px solid #d9d6cc;padding-top:12px;margin-top:14px}
+.tipintro.presscite span{color:#c0392b}
+.disc.tipintro{color:#c0392b}
+</style>
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script id="srStoreScript">
+/* 公用電腦保護：輸入內容預設只暫存到「關閉分頁」為止（sessionStorage）；
+   在齒輪勾「在這台電腦記住我的輸入」才長期保存在這台電腦（localStorage）。NCBI API key 一律不存。
+   這段要放在 <head> 最前面，讓各工具讀取暫存之前就生效。 */
+(function(){
+  var DATA=["sr_pico_draft","sr_pico_snapshot","sr_pico_nm_draft","sr_pico_nm_snapshot","sr_pubmed_mesh_v4","sr_loo_draft","sr_press_draft"], FLAG="sr_remember_input";
+  var LS,SS; try{ LS=window.localStorage; SS=window.sessionStorage; }catch(e){ return; }
+  if(!LS||!SS||!window.Storage) return;
+  var P=Storage.prototype, g=P.getItem, s=P.setItem, r=P.removeItem, block=false;
+  function isData(k){ return DATA.indexOf(String(k))>=0; }
+  function remember(){ try{ return g.call(LS,FLAG)==="1"; }catch(e){ return true; } }
+  // 改版當下：這台電腦已經有舊暫存 → 照舊保留並視為「記住」；沒有 → 預設不記住
+  try{ if(g.call(LS,FLAG)===null){ var had=DATA.some(function(k){ return g.call(LS,k)!==null; }); s.call(LS,FLAG,had?"1":"0"); } }catch(e){}
+  P.getItem=function(k){ if(this===LS && isData(k) && !remember()) return g.call(SS,k); return g.apply(this,arguments); };
+  P.setItem=function(k,v){ if(isData(k)){ if(block) return; if(this===LS && !remember()) return s.call(SS,k,v); } return s.apply(this,arguments); };
+  P.removeItem=function(k){ if(this===LS && isData(k)){ try{ r.call(SS,k); }catch(e){} } return r.apply(this,arguments); };
+  window.srStore={
+    remember:remember,
+    setRemember:function(on){ try{ s.call(LS,FLAG,on?"1":"0"); DATA.forEach(function(k){ var from=on?SS:LS, to=on?LS:SS, v=g.call(from,k); if(v!==null){ s.call(to,k,v); if(!on) r.call(from,k); } }); }catch(e){} },
+    clearAll:function(){ block=true; try{ DATA.concat(["sr_pico_inbox"]).forEach(function(k){ r.call(LS,k); r.call(SS,k); }); }catch(e){} }
+  };
+  // 齒輪（偏好設定）裡加上選項
+  document.addEventListener("DOMContentLoaded", function(){
+    var pop=document.getElementById("srPrefPop"); if(!pop) return;
+    var css=document.createElement("style");
+    css.textContent=".srpmem{margin-top:10px}"+
+      ".srpnote{white-space:normal;max-width:250px;font-size:12px;color:#6C726B;margin:2px 0 6px 21px;line-height:1.45}"+
+      ".srpclear{border:0;background:none;padding:0;font:inherit;font-size:12.5px;color:#c0392b;cursor:pointer;text-decoration:underline;text-underline-offset:2px}";
+    document.head.appendChild(css);
+    var box=document.createElement("div");
+    box.innerHTML='<div class="srprow srpmem"><label><input type="checkbox" id="srMemCb"><span data-zh>在這台電腦記住我的輸入</span><span data-en>Remember my input on this computer</span></label></div>'+
+      '<div class="srpnote"><span data-zh>不勾：關閉分頁就清除，適合公用電腦。勾選：下次開啟還在，適合個人電腦。<br>API key 一律不保存，需要使用請每次重新輸入。</span><span data-en>Unticked: cleared when you close the tab — best on shared computers. Ticked: still here next time — for your own computer.<br>API keys are never saved; enter yours each time you need it.</span></div>'+
+      '<div class="srprow"><button type="button" id="srMemClear" class="srpclear"><span data-zh>清除這台電腦的暫存</span><span data-en>Clear data saved on this computer</span></button></div>';
+    while(box.firstChild) pop.appendChild(box.firstChild);
+    var cb=document.getElementById("srMemCb"), clr=document.getElementById("srMemClear");
+    cb.checked=remember();
+    cb.addEventListener("change", function(){ window.srStore.setRemember(cb.checked); });
+    clr.addEventListener("click", function(){
+      var en=document.body.classList.contains("en");
+      if(!window.confirm(en?"Clear everything this site saved on this computer (tables, rows, inputs) and reload the page?":"要清除本網站在這台電腦暫存的內容（概念表、各列、輸入），並重新整理頁面嗎？")) return;
+      window.srStore.clearAll(); location.reload();
+    });
+  });
+})();
+</script>
+</head>
+<body>
+<header class="sh">
+  <div class="sh-in">
+    <a class="sh-logo" href="index.html" aria-label="SR × EBM Happy SearchHen"><svg class="mark" viewBox="4 0 40 48" fill="none" aria-hidden="true"><path d="M24 1.8 C33.5 1.8 42.2 14.5 42.2 27 C42.2 38.6 34.4 46.2 24 46.2 C13.6 46.2 5.8 38.6 5.8 27 C5.8 14.5 14.5 1.8 24 1.8 Z" fill="#FBF9F4" stroke="#2A5A49" stroke-width="1.5"/><g transform="translate(0 3)"><path d="M19.2 34v3.6m0 0-2.4 1.7m2.4-1.7v1.9m0-1.9 2.4 1.7M25.6 33.9v3.7m0 0-2.4 1.7m2.4-1.7v1.9m0-1.9 2.4 1.7" stroke="#D98E2E" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 15c0-2.4-2-4.3-4.4-4.3-1.3 0-2.5.6-3.3 1.5-.6-1.6-2.1-2.7-3.9-2.7-1.4 0-2.6.6-3.4 1.6" stroke="#A96D55" stroke-width="1.8" stroke-linecap="round"/><path d="M17 16c-3.4 1.3-5.8 4.6-5.8 8.4 0 3.1 1.6 5.9 4 7.5 2.2 1.5 4.6 2.2 7.2 2.2 4.3 0 7.9-2.7 9.4-6.4.4-1.2.6-2.3.6-3.6 0-2.2-.8-4.2-2.1-5.7" stroke="#2A5A49" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="#fff"/><path d="M30 19.5 L34.6 20.5 L30.6 22.7 Z" fill="#D98E2E" stroke="#B07420" stroke-width=".5" stroke-linejoin="round"/><circle cx="27" cy="20.2" r="1.15" fill="#2A5A49"/></g></svg><span class="sh-wm"><b>SR × EBM Happy SearchHen</b><i>搜尋策略生成雞</i></span></a>
+    <div class="sh-sp"></div>
+    <nav class="sh-nav">
+      <a class="sh-link toolbtn" href="pico-builder.html"><span data-zh>PICO 檢索策略產生器</span><span data-en>PICO Strategy Builder</span></a>
+      <a class="sh-link toolbtn" href="syntax-converter.html"><span data-zh>資料庫檢索語法轉換器</span><span data-en>Syntax Converter</span></a>
+      <a class="sh-link toolbtn" href="proximity-builder.html"><span data-zh>鄰近字分堆組合器</span><span data-en>Proximity Builder</span></a>
+      <a class="sh-link toolbtn" href="pubmed-light.html">PubMed Light ✦</a>
+    </nav>
+    <button class="sh-lang" id="langBtn" onclick="toggleLang()">English</button>
+  </div>
+</header>
+<div class="sh-sub"><span data-zh><b class="subname">檢索語法健檢<span class="betatag">測試開發中</span></b>又名「挑錯雞」，參考 PRESS 2015 的六個元素整理。用固定規則逐行檢查語法是否符合該資料庫的寫法（括號、布林與鄰近運算元、欄位標籤、行號、引號）；<span class="pwarn">無法檢查檢索詞的組配、拼錯字等問題，詳見「<a href="#scopeHd">可以／無法檢查的項目</a>」</span>。適合送 PRESS 同儕審查前先自己檢查一次，不取代同儕審查。此頁面還在測試開發中，檢查結果請人工覆核。</span><span data-en><b class="subname">Search Syntax Check-up<span class="betatag">In development</span></b>Also known as the Syntax Picker Hen; organised with reference to the six PRESS 2015 elements. Checks line by line, with fixed rules, whether the syntax suits each database (brackets, Boolean and proximity operators, field tags, line numbers, quotation marks); <span class="pwarn">it cannot judge how your terms are combined or find spelling mistakes; see “<a href="#scopeHd">What is checked</a>”</span>. Use it before sending a strategy for PRESS peer review; it does not replace peer review. This page is still being tested and developed; please check the results yourself.</span></div>
+<main class="pxmain">
+<div class="pxtool">
+  <div class="panel" id="inPanel">
+    <h2><span data-zh>① 在各資料庫的頁籤貼上檢索式（空白的頁籤不檢查）</span><span data-en>① Paste each strategy in its database tab (empty tabs are skipped)</span></h2>
+    <div class="ptabs" id="tabs" role="tablist"></div>
+    <div class="ebbox" id="ebBox" hidden><label for="ebName"><span data-zh>資料庫名稱</span><span data-en>Database</span></label><input id="ebName" list="ebList" autocomplete="off"><datalist id="ebList"></datalist><span class="ebnote" id="ebNote"></span><button type="button" class="ebdel" id="ebDel" data-noauto hidden><span data-zh>移除這個頁籤</span><span data-en>Remove this tab</span></button></div>
+    <textarea id="q" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="檢索式 Search strategy"></textarea>
+    <div class="dbinfo need" id="dbInfo" role="status"></div>
+    <div class="lobtns">
+      <button type="button" class="gobtn" id="runBtn"><span data-zh>檢查全部資料庫</span><span data-en>Check all databases</span></button>
+      <button type="button" class="gobtn ghost" id="clrBtn"><span data-zh>清空這個頁籤</span><span data-en>Clear this tab</span></button>
+      <button type="button" class="gobtn ghost" id="clrAllBtn"><span data-zh>清除全部</span><span data-en>Clear all</span></button>
+      <span id="status" role="status"></span>
+    </div>
+  </div>
+
+  <div class="panel" id="resPanel" style="display:none" tabindex="-1">
+    <h2 class="inh"><span><span data-zh>② 檢查結果：</span><span data-en>② Results: </span><span id="resDb"></span></span>
+      <span class="projbtns"><span class="dlang" data-zh><span>報告語言</span><label><input type="checkbox" id="dlZh" checked> 中文</label><label><input type="checkbox" id="dlEn"> English</label></span><button type="button" class="projb" id="docBtn" data-noauto><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><polyline points="7 10 12 15 17 10"/><path d="M4 20h16"/></svg><span data-zh>下載 Word 報告</span><span data-en>Download Word report</span></button></span></h2>
+    <div id="stale" class="stale" hidden><span data-zh>檢索式已修改，下面是修改前的結果，請重新檢查。</span><span data-en>The strategy has changed. The results below are from before the change; please check again.</span></div>
+    <div id="sum"></div>
+    <div id="fixBar"></div>
+    <div id="view" class="pview"></div>
+    <div id="cards"></div>
+  </div>
+</div>
+<aside class="pxside">
+  <div class="panel expanel">
+    <h2><span data-zh>範例</span><span data-en>Examples</span></h2>
+    <div class="sub"><span data-zh>點一下就在各資料庫頁籤填入同一主題的檢索式</span><span data-en>One click fills the database tabs with the same topic</span></div>
+    <button type="button" class="excard" data-ex="med"><span class="exn"></span><span class="ext"><b></b><i></i></span></button>
+    <button type="button" class="excard" data-ex="nm"><span class="exn"></span><span class="ext"><b></b><i></i></span></button>
+  </div>
+  <div class="panel tippanel">
+    <h2><span data-zh>怎麼看結果</span><span data-en>Reading the results</span></h2>
+    <ul class="blk" data-zh>
+      <li><b class="s-err">錯誤：</b>幾乎確定會讓結果出錯，請先改。</li>
+      <li><b class="s-chk">請確認：</b>常見的問題，但也可能是刻意的。</li>
+      <li><b class="s-tip">提示：</b>建議的做法，不改通常也能執行。</li>
+    </ul>
+    <ul class="blk" data-en>
+      <li><b class="s-err">Error:</b> almost certain to affect your results; fix these first.</li>
+      <li><b class="s-chk">Please confirm:</b> a common problem, but it may be intentional.</li>
+      <li><b class="s-tip">Tip:</b> good practice; the search will usually still run.</li>
+    </ul>
+    <h3 class="tipsub" id="scopeHd"><span data-zh>可以檢查的項目</span><span data-en>What is checked</span></h3>
+    <ul class="blk" data-zh>
+      <li>括號、引號是否成對，有沒有彎引號或全形符號</li>
+      <li>布林運算元：AND／OR 混用是否加了括號、運算元前後是否缺詞、NOT 的寫法</li>
+      <li>鄰近運算元與欄位標籤是否為該資料庫的寫法</li>
+      <li>行號：有沒有引用不存在或後面的行、有沒有沒被組合到的行</li>
+    </ul>
+    <ul class="blk" data-en>
+      <li>Paired brackets and quotation marks; curly quotes and full-width characters</li>
+      <li>Boolean operators: brackets around mixed AND/OR, missing terms beside an operator, how NOT is written</li>
+      <li>Whether proximity operators and field tags suit the database</li>
+      <li>Line numbers: references to missing or later lines, lines never combined</li>
+    </ul>
+    <h3 class="tipsub"><span data-zh>無法檢查的項目（請自行或請同儕檢視）</span><span data-en>What is not checked (review it yourself or ask a peer)</span></h3>
+    <ul class="blk" data-zh>
+      <li>檢索詞的組配：概念選得對不對、有沒有太寬或太窄</li>
+      <li>拼錯字</li>
+      <li>自由詞彙：同義詞、縮寫、英美拼法是否齊全，切截位置是否適當</li>
+      <li>控制詞彙：主題詞是否存在、是否齊全、該不該展開</li>
+      <li>限制與篩選：語言、年代、研究設計等限制是否有理由</li>
+    </ul>
+    <ul class="blk" data-en>
+      <li>How the search terms are combined: whether the concepts are right, too broad or too narrow</li>
+      <li>Spelling mistakes</li>
+      <li>Text words: synonyms, abbreviations and spelling variants; where truncation is placed</li>
+      <li>Subject headings: whether they exist, are complete, and should be exploded</li>
+      <li>Limits and filters: whether language, date and study-design limits are justified</li>
+    </ul>
+    <p class="tipintro"><span data-zh>（部分項目可利用 <a href="pico-builder.html" target="_blank" rel="noopener">PICO 檢索策略產生器</a>協助）</span><span data-en>(The <a href="pico-builder.html" target="_blank" rel="noopener">PICO Strategy Builder</a> can help with some of these.)</span></p>
+    <p class="tipintro"><span data-zh>沒有發現問題，不代表檢索式已通過 PRESS 同儕審查。</span><span data-en>No findings does not mean the strategy has passed PRESS peer review.</span></p>
+    <p class="tipintro disc"><span data-zh>本頁參考 PRESS 的六個元素架構，提供其中兩個元素的語法檢查（詳見上述）；<br>不等同於 PRESS 官方版的完整檢核。</span><span data-en>This page draws on the six-element structure of PRESS and checks the syntax of two of the elements (see above);<br>it is not equivalent to a full review with the official PRESS checklist.</span></p>
+    <p class="tipintro presscite"><span data-zh>如您須完成 PRESS 檢核，請務必直接參考並引用：</span><span data-en>If you need to complete a PRESS review, please consult and cite the originals directly:</span></p>
+    <ol class="blk srcs"><li>McGowan J, Sampson M, Salzwedel DM, Cogo E, Foerster V, Lefebvre C. PRESS – Peer Review of Electronic Search Strategies: 2015 Guideline Explanation and Elaboration (PRESS E&amp;E). Ottawa: CADTH; 2016 Jan. <a href="https://www.cda-amc.ca/node/92248" target="_blank" rel="noopener">CDA-AMC</a></li><li>McGowan J, Sampson M, Salzwedel DM, Cogo E, Foerster V, Lefebvre C. PRESS Peer Review of Electronic Search Strategies: 2015 Guideline Statement. <i>J Clin Epidemiol</i>. 2016;75:40–46. <a href="https://doi.org/10.1016/j.jclinepi.2016.01.021" target="_blank" rel="noopener">doi:10.1016/j.jclinepi.2016.01.021</a></li></ol>
+  </div>
+</aside>
+</main>
+<footer class="shfoot"><div class="shfoot-in">
+    <p><span data-zh><b>使用警語：</b>各工具輸出結果請人工覆核後再使用。</span><span data-en><b>Note:</b> Please check each tool’s output before use.</span></p>
+    <p><span data-zh><b>工具引用：</b>方靜如，SR × EBM Happy SearchHen 搜尋策略生成雞。doi: <a href="https://doi.org/10.5281/zenodo.21960702" target="_blank" rel="noopener">10.5281/zenodo.21960702</a>. <a href="https://sunfloraf-sketch.github.io/sr-ebm-happy-searchhen/" target="_blank" rel="noopener">https://sunfloraf-sketch.github.io/sr-ebm-happy-searchhen/</a></span><span data-en><b>Cite this tool:</b> Fang CJ, SR × EBM Happy SearchHen. doi: <a href="https://doi.org/10.5281/zenodo.21960702" target="_blank" rel="noopener">10.5281/zenodo.21960702</a>. <a href="https://sunfloraf-sketch.github.io/sr-ebm-happy-searchhen/" target="_blank" rel="noopener">https://sunfloraf-sketch.github.io/sr-ebm-happy-searchhen/</a></span></p>
+    <p class="authnote"><span data-zh>作者獨立開發｜作者任職於國立成功大學醫學圖書分館，並使用本工具於相關教學與諮詢服務</span><span data-en>Independently developed by the author, who works at the NCKU Medical Library and uses this tool in teaching and consultations</span></p>
+    <div class="frow">
+      <span><button type="button" class="cpbtn" aria-expanded="false" aria-controls="privInfo"><span data-zh>技術與隱私聲明</span><span data-en>Technology &amp; privacy</span></button> · <button type="button" class="cpbtn" aria-expanded="false" aria-controls="cpInfo"><span data-zh>版權與聯絡</span><span data-en>Copyright &amp; contact</span></button><span id="cpInfo" class="cpinfo" hidden>© 2026 Ching-Ju Fang | <span class="cpmail"></span> | ORCID: <a href="https://orcid.org/0000-0002-7892-8840" target="_blank" rel="noopener" title="ORCID iD" style="text-decoration:none;white-space:nowrap;color:inherit" onclick="try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'author-orcid',title:'作者-ORCID',event:true})}catch(e){}"><svg width="13" height="13" viewBox="0 0 256 256" style="vertical-align:-2px;margin-right:3px" aria-hidden="true"><circle cx="128" cy="128" r="128" fill="#A6CE39"/><g fill="#fff"><path d="M86.3 186.2H70.9V79.1h15.4v107.1z"/><path d="M108.9 79.1h41.6c39.6 0 57 28.3 57 53.6 0 27.5-21.5 53.6-56.8 53.6h-41.8V79.1zm15.4 93.3h24.5c34.9 0 42.9-26.5 42.9-39.7 0-21.5-13.7-39.7-43.7-39.7h-23.7v79.4z"/><circle cx="78.6" cy="56.8" r="10.1"/></g></svg>0000-0002-7892-8840</a></span> · <a href="https://github.com/sunfloraf-sketch/sr-ebm-happy-searchhen/blob/main/LICENSE" target="_blank" rel="noopener"><span data-zh>使用條款</span><span data-en>Terms of use</span></a> · v3.3.0</span>
+    </div>
+    <p id="privInfo" class="privinfo" hidden><span data-zh><b>技術與隱私聲明：</b>此工具包為純網頁程式，未使用到 AI 運作，僅在您的瀏覽器本機執行與暫存，不會傳輸任何研究資料到網路或給開發者。本站僅透過瀏覽頁面與點擊功能獲取使用統計。<br>但您透過 API 向書目資料庫或開源資料庫取得估計文章數或控制詞彙時，資料會傳送到該資料庫。</span><span data-en><b>Technology &amp; privacy:</b> This toolkit is pure web-based software with no AI. It runs and caches data only in your browser and never sends your research data over the internet or to the developer. This site collects usage statistics only from page views and feature clicks.<br>However, when you request estimated record counts or controlled-vocabulary data from a bibliographic or open database through its API, your query is sent to that database.</span></p>
+  </div>
+  <style>/* 頁尾（同首頁） */.shfoot .authnote{margin-top:-6px}.shfoot .cpbtn{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}.shfoot .cpinfo{margin-left:6px}.shfoot .cpinfo[hidden]{display:none}</style>
+  <script>/* 頁尾：「技術與隱私聲明」「版權與聯絡」預設隱藏，點了才出現 */(function(){var bs=document.querySelectorAll("footer .cpbtn");Array.prototype.forEach.call(bs,function(b){var c=document.getElementById(b.getAttribute("aria-controls"));if(!c)return;b.addEventListener("click",function(){var o=c.hidden;c.hidden=!o;b.setAttribute("aria-expanded",o?"true":"false");var m=c.querySelector(".cpmail");if(o&&m&&!m.firstChild){var e=["flora","mail.ncku.edu.tw"].join("@"),a=document.createElement("a");a.href="mailto:"+e;a.textContent=e;m.appendChild(a);}});});})();</script><style>footer .privinfo{margin-top:10px}footer .privinfo[hidden]{display:none}</style>
+</footer>
+
+<script id="pressEngine">
+/* =====================================================================
+   PRESS 自我檢查引擎（第一階段：元素 2 布林與鄰近、元素 5 拼寫語法與行號）
+   純規則、不連線、不用 AI。
+   ・與「資料庫檢索語法轉換器」的解析器分開：轉換器會自動修正輸入，檢查器要保留原文位置才能指出錯在哪裡。
+     行號標籤與各庫運算元／欄位的判讀規則與轉換器一致。
+   ・PC.check(原文, 資料庫) → { stmts, findings }；findings 的 spans 都是原文的字元位置。
+   ===================================================================== */
+var PC=(function(){
+  var LABEL={pubmed:"PubMed",ovid:"Ovid (MEDLINE/Embase)",embase:"Embase.com",cochrane:"Cochrane Library",ebsco:"EBSCOhost (CINAHL/MEDLINE)",wos:"Web of Science",scopus:"Scopus"};
+  var SET=function(s){ var o={}; s.split(/\s*\|\s*/).forEach(function(x){ o[x]=1; }); return o; };
+  var PM_TAGS=SET("ad|affiliation|all|all fields|aid|article identifier|au|author|auid|author - identifier|author identifier|book|cois|conflict of interest statements|cn|corporate author|crdt|date - create|create date|dcom|date - completion|completion date|dp|pdat|date - publication|publication date|ppdat|epdat|edat|date - entry|date - entrez|entry date|ed|editor|rn|ec/rn number|registry number|filter|sb|subset|1au|author - first|first author name|fau|author - full|full author name|fir|investigator - full|full investigator name|gr|grants and funding|grant number|ir|investigator|isbn|ip|issue|ta|jour|journal|la|lang|language|lastau|author - last|last author name|lid|location id|lr|date - modification|modification date|mhda|date - mesh|mesh date|majr|mj|major|mesh major topic|mesh major topics|mh|mesh|mesh term|mesh terms|mesh heading|sh|subheading|mesh subheading|mesh subheadings|nm|supplementary concept|supplementary concepts|substance name|jid|nlm unique id|ot|other term|other terms|owner|pa|pharmacological action|pg|pagination|pl|place of publication|pmid|uid|pmcid|pmc|ps|personal name as subject|pt|ptyp|publication type|pubn|publisher|si|secondary source id|tiab|title/abstract|tw|word|text word|text words|ti|titl|title|ab|abstract|tt|transliterated title|vi|volume");
+  var OV_CODES=SET("ab|af|ai|an|ar|as|au|aw|ax|be|bt|cc|cd|ci|cm|cn|co|cp|cr|cs|ct|cy|da|dc|dd|de|dj|dm|do|dp|dt|dv|dw|ec|ed|ei|em|ep|er|et|ez|fa|fs|fx|gi|gn|go|gr|hw|ia|id|if|ig|in|ip|ir|is|iv|ja|jc|jn|jp|js|jw|jx|kf|kw|kx|lg|li|lk|lm|lu|ma|mc|md|mf|mi|mj|mo|mp|mx|my|nf|nj|nm|no|nt|nw|nx|oa|oc|od|oi|on|os|ot|ox|pa|pb|pc|pd|pg|ph|pi|pl|pm|pn|po|pp|ps|pt|pu|pw|px|py|qs|rc|rd|re|rg|ri|rn|rr|rs|rw|rx|sa|sb|sd|sh|si|sl|so|ss|st|su|sx|ta|tc|te|tg|th|ti|tm|tn|to|tt|tw|tx|ty|ui|ul|up|ur|ux|vo|vp|vs|vt|we|wm|wo|xp|xs|yr|za|zd");
+  var EB_PRE=SET("TI|AB|XB|TX|MH|MM|MW|MJ|SU|KW|AU|SO|PT|PY|LA|DT|ZT|AF|IN|PO|DE|EM|AG|PZ");
+  var COLON=/:(?:ti|ab|kw|de|tt|ot|lnk|it|pt|la|py|au|so|jt|tn|dn|cl|ad)(?:,(?:ti|ab|kw|de|tt|ot))*$/i;
+
+  /* ---------- 等長正規化：彎引號、全形 → 半形（位置與原文一一對應） ---------- */
+  function nch(c){
+    if(/[\u201C\u201D\u201E\u201F\u2033\uFF02]/.test(c)) return '"';
+    if(/[\u2018\u2019\u201A\u201B\u2032\uFF07]/.test(c)) return "'";
+    if(/[\u00A0\u3000\u2000-\u200B\u202F\uFEFF]/.test(c)) return " ";
+    if(/[\u2010-\u2015\u2212]/.test(c)) return "-";
+    var k=c.charCodeAt(0); if(k>=0xFF01&&k<=0xFF5E) return String.fromCharCode(k-0xFEE0);
+    return c;
+  }
+  function norm(s){ var o=""; for(var i=0;i<s.length;i++) o+=nch(s[i]); return o; }
+
+  /* ---------- 資料庫辨識 ---------- */
+  function detect(raw){
+    var t=norm(raw), n=function(re){ return (t.match(re)||[]).length; };
+    var P=n(/\[\s*(?:tiab|tw|ti|ab|mh|mesh|majr|mj|title\/abstract|title|mesh terms|all fields|text word|pt|dp|la|sh|nm|sb)(?::noexp|:~\d+)?\s*\]/gi);
+    var O=n(/\.(?:mp|ti|ab|tw|kf|kw|hw|pt|sh|fs|xs|nm)(?:,\s*[a-z]{2})*\.?(?=\s|\)|$)/gim)+n(/(?:^|[\s(])exp\s+["'*A-Za-z]/gim)+n(/[A-Za-z"*]\/(?=\s|\)|$)/gm)+n(/\badj\d*\b/gi)+n(/(?:^|\s)(?:or|and)\/\d/gim)+n(/^\W*\d*\W*limit \d+ to/gim);
+    var E=n(/\/(?:exp|de|mj)\b/gi)+n(/\]\/lim\b/gi), C=n(/\[mh\s/gi)+n(/MeSH descriptor/gi), EC=n(/[\w"'*)\]]:(?:ti|ab|kw)(?:,\s*(?:ti|ab|kw|de))*/gi);
+    var B=n(/\b(?:MH|MM|XB|TX|TI|AB|MW)\s*[("]/g)+n(/\s[NW]\d+\s/g);
+    var W=n(/\b(?:TS|TI|AB|AK|KP|ALL)\s*=/gi), S=n(/\b(?:TITLE-ABS-KEY|TITLE-ABS|TITLE|AUTHKEY|INDEXTERMS|KEY|ABS)\s*\(/gi)+n(/\s(?:W|PRE)\/\d/gi);
+    var sc=[["pubmed",P],["ovid",O],["embase",E?2*E+EC:EC],["cochrane",C?2*C+EC:EC],["ebsco",B],["wos",W],["scopus",S]].sort(function(a,b){ return b[1]-a[1]; });
+    if(!sc[0][1]||sc[0][1]===sc[1][1]) return null;
+    return sc[0][0];
+  }
+
+  /* ---------- 切成「行」（一個行號＝一個 statement，可跨實體行） ---------- */
+  var ENDOP=/(?:^|[\s)])(?:and|or|not|adj\d*|near\/\d+|next\/\d+)\s*$/i, STARTOP=/^\s*(?:and|or|not)(?=[\s(]|$)(?!\s+#?\d+\s*-\s*#?\d+\s*$)/i;
+  function net(s){ var d=0; for(var i=0;i<s.length;i++){ if(s[i]==="(") d++; else if(s[i]===")") d--; } return d; }
+  function labelOf(t, expect){
+    var m, bool=/^(?:and|or|not)\b(?!\s*\/)/i;
+    if((m=t.match(/^\s*(?:#\s*|S\s*)?(\d{1,3})\s*[.)]\s+(?=\S)/i))||(m=t.match(/^\s*(?:#|S)(\d{1,3}):\s+(?=\S)/i))) return {n:+m[1],len:m[0].length};
+    if((m=t.match(/^\s*(?:#|S)(\d{1,3})\s+(?=\S)/i))&&!bool.test(t.slice(m[0].length))) return {n:+m[1],len:m[0].length};
+    if((m=t.match(/^\s*(\d{1,3})\s+(?=\S)/))&&!bool.test(t.slice(m[0].length))&&+m[1]===expect) return {n:+m[1],len:m[0].length};
+    return null;
+  }
+  function pureCombo(t){ var r=t.replace(/[#S](?=\d)/gi," ").replace(/\b(?:and|or|not)\b/gi," ").replace(/[()\s\/,-]/g," ").trim(); return !!r&&/^[\d\s]+$/.test(r); }
+  function split(N){
+    var out=[], pos=0, cur=null, labelled=null;
+    N.split("\n").forEach(function(ln){
+      var s=pos, e=pos+ln.length; pos=e+1;
+      if(/\r$/.test(ln)){ ln=ln.slice(0,-1); e--; }
+      if(!ln.trim()) return;
+      var lb=labelOf(ln, cur?cur.n+1:1);
+      if(labelled===null) labelled=!!lb;
+      if(!labelled) lb=null;
+      if(lb){ cur={n:lb.n,s:s+lb.len,e:e,labelled:true}; out.push(cur); return; }
+      if(cur){
+        var prev=N.slice(cur.s,cur.e), depth=net(prev);
+        var cont=ENDOP.test(prev)||STARTOP.test(ln)||(depth>0&&net(ln)<0);
+        if(labelled&&!cont&&!pureCombo(ln)) cont=true;
+        if(cont){ cur.e=e; return; }
+      }
+      cur={n:cur?cur.n+1:1,s:s,e:e,labelled:false}; out.push(cur);
+    });
+    out.forEach(function(st){
+      var t=N.slice(st.s,st.e), m;
+      if((m=t.match(/^\s*Search:\s*/i))){ st.s+=m[0].length; t=t.slice(m[0].length); }
+      if(st.labelled&&(m=t.match(/(?:\s*\(\d[\d,]*\)|\s*\[\d[\d,]*\]|\t\s*\d[\d,]*|\s{2,}\d[\d,]*)\s*$/))&&m.index>0&&!ENDOP.test(t.slice(0,m.index))) st.e=st.s+m.index;   // 行尾的命中筆數不算檢索式
+      t=N.slice(st.s,st.e); if((m=t.match(/\s+in (?:Trials|Cochrane Reviews[^()]*|Other Reviews|Technology Assessments|Economic Evaluations)\s*$/i))) st.e=st.s+m.index;   // Cochrane 匯出時附加的「in Trials」
+      while(st.s<st.e&&/\s/.test(N[st.s])) st.s++;
+      while(st.e>st.s&&/\s/.test(N[st.e-1])) st.e--;
+    });
+    return out.filter(function(st){ return st.e>st.s; });
+  }
+
+  /* ---------- 斷詞（保留位置） ---------- */
+  function expandRefs(s){
+    var a=[]; s.split(",").forEach(function(p){ var m=p.match(/(\d+)\s*-\s*[#S]?(\d+)/i); if(m){ for(var i=+m[1];i<=+m[2]&&i-m[1]<500;i++) a.push(i); } else if((m=p.match(/\d+/))) a.push(+m[0]); }); return a;
+  }
+  function quoteInfo(N,s,e){   // 引號不成對時，找出最可能漏關的那一個
+    var q=[]; for(var i=s;i<e;i++) if(N[i]==='"') q.push(i);
+    if(q.length%2===0) return null;
+    for(var k=0;k+1<q.length;k+=2){ var seg=N.slice(q[k]+1,q[k+1]); if(/\s(?:OR|AND|NOT)\s/.test(seg)||/\sor\s/.test(seg)||net(seg)!==0||/\[[a-z]/i.test(seg)) return q[k]; }
+    return q[q.length-1];
+  }
+  function tokenize(N,st,db){
+    var T=[], i=st.s, e=st.e, m, bad=quoteInfo(N,st.s,e);
+    st.badQuote=bad;
+    function at(re){ re.lastIndex=i; var r=re.exec(N); return (r&&r.index===i&&i+r[0].length<=e)?r:null; }
+    function push(k,s,x,o){ var t=o||{}; t.k=k; t.s=s; t.e=x; t.v=N.slice(s,x); T.push(t); i=x; return t; }
+    if((m=N.slice(i,e).match(/^limit\s+(\d{1,3})\s+to\b/i))||(m=N.slice(i,e).match(/^remove duplicates from\s+(\d{1,3})\s*$/i))){ st.limit=true; push("comb",i,e,{refs:[+m[1]],style:"n"}); return T; }
+    if((m=N.slice(i,e).match(/^(\d{1,3})\s+use\s+\w+$/i))){ push("comb",i,e,{refs:[+m[1]],style:"n"}); return T; }
+    function suffix(p){   // 緊接在引號後的後綴
+      while(p<e&&!/[\s()"]/.test(N[p])){ if(N[p]==="["){ var c=N.indexOf("]",p); if(c<0||c>=e) return e; p=c+1; } else p++; }
+      var mm=N.slice(p-3<0?0:p-3,p).match(/[.:,][a-z]{2},?$/i)&&/,$/.test(N.slice(0,p))?N.slice(p,e).match(/^\s+[a-z]{2}(?:,\s*[a-z]{2})*\.?(?=\s|\)|$)/i):null;
+      return mm?p+mm[0].length:p;
+    }
+    while(i<e){
+      var c=N[i];
+      if(/\s/.test(c)){ i++; continue; }
+      if(c==="("){ if((m=at(/\(\s*(?:and|or)\s+(#\d+\s*-\s*#?\d+)\s*\)/iy))){ push("comb",i,i+m[0].length,{refs:expandRefs(m[1]),style:"#"}); continue; } push("(",i,i+1); continue; }
+      if(c===")"){ push(")",i,i+1); continue; }
+      if((m=at(/\{\s*(?:and|or)\s+([^}]*)\}/iy))){ push("comb",i,i+m[0].length,{refs:expandRefs(m[1]),style:"#"}); continue; }
+      if((m=at(/(?:and|or)(?:\s*\/\s*|\s+(?=#?\d{1,3}\s*-\s*#?\d{1,3}\s*(?:\n|$)))(#?\d{1,3}(?:\s*-\s*#?\d{1,3})?(?:\s*,\s*\d{1,3}(?:\s*-\s*\d{1,3})?)*)(?![\w])/iy))||(m=at(/(\d{1,3}\s*-\s*\d{1,3})\s*\/\s*(?:and|or)\b/iy))){ push("comb",i,i+m[0].length,{refs:expandRefs(m[1]),style:"n",ov:1}); continue; }
+      if((m=at(/MeSH descriptor:?\s*(?:\[[^\]]*\]|[^\n()]*?(?=explode|this term|single|$))(?:\s*(?:explode all trees|explode trees? [\d, and]*\d|this term only|(?:and )?with qualifiers?(?:\(s\))?:?\s*(?:\[[^\]]*\])?))*/iy))&&m[0].length>16){ push("w",i,i+m[0].length,{head:1,fam:"C",tagged:1}); continue; }
+      if(c==="["){
+        var j=N.indexOf("]",i); j=(j<0||j>=e)?e:j+1; while(j<e&&!/[\s()"\[]/.test(N[j])) j++;
+        var bt=N.slice(i,j), prev=T[T.length-1];
+        if(/^\[mh[\s^"\/]/i.test(bt)){ var d=0,q=i; for(;q<e;q++){ if(N[q]==="[") d++; else if(N[q]==="]"&&--d===0){ q++; break; } } push("w",i,q,{head:1,fam:"C",tagged:1}); continue; }
+        if(/\]\/(?:lim|py|sd|cdd|dd)\b/i.test(bt)){ push("w",i,j,{fam:"L",tagged:1}); continue; }
+        var known=PM_TAGS[bt.replace(/^\[|\].*$/g,"").toLowerCase().trim().replace(/\s*:.*$/,"")];
+        if(/^\[mp=/i.test(bt)||(db==="ovid"&&prev&&!known)){ i=j; continue; }   // Ovid 的 [註解]
+        if(prev&&prev.k==="w"&&!prev.tag){ prev.tag=bt; prev.tagS=i; prev.tagged=1; prev.e=j; i=j; continue; }
+        push(prev&&prev.k===")"?"gsuf":"w",i,j,{tag:bt,tagS:i,tagged:1}); continue;
+      }
+      var sq=c==="'"&&(i===st.s||/[\s(=*]/.test(N[i-1]));
+      if((c==='"'&&i!==bad)||sq){
+        var k=i+1, close=-1;
+        for(;k<e;k++){ if(N[k]===c&&(c==='"'||k+1>=e||/[\s()\/:.\[,*]/.test(N[k+1]))){ if(c==='"'&&k===bad) continue; close=k; break; } }
+        if(close>0){ var x=suffix(close+1); var tk=push("w",i,x,{phrase:1,inner:N.slice(i+1,close),sufS:close+1}); deco(tk,N.slice(close+1,x),close+1); continue; }
+        if(sq&&db==="embase"){ st.badQuote=st.badQuote==null?i:st.badQuote; }
+      }
+      var s0=i, p=i; if(N[p]==='"'||N[p]==="'") p++;
+      while(p<e&&!/[\s()"{}]/.test(N[p])){ if(N[p]==="["){ var cb=N.indexOf("]",p); if(cb<0||cb>=e){ p=e; break; } p=cb+1; } else p++; }
+      if(p===s0) p++;
+      var w=N.slice(s0,p);
+      if(/[.:\/][a-z]{2}(?:,[a-z]{2})*,$/i.test(w)&&(m=N.slice(p,e).match(/^\s+[a-z]{2}(?:,\s*[a-z]{2})*\.?(?=\s|\)|$)/i))){ p+=m[0].length; w=N.slice(s0,p); }
+      var lw=w.toLowerCase();
+      if(/^(?:and|or|not)$/i.test(w)){
+        if(lw==="not"&&T.length&&T[T.length-1].k==="op"&&T[T.length-1].op==="AND"){ var a=T[T.length-1]; a.op="NOT"; a.andnot=1; a.e=p; a.v=N.slice(a.s,p); i=p; continue; }
+        push("op",s0,p,{op:lw.toUpperCase(),low:w!==lw.toUpperCase()}); continue;
+      }
+      var px=prox(w,db); if(px){ push("prox",s0,p,px); continue; }
+      if((m=w.match(/^#(\d{1,3})(?:-#?(\d{1,3}))?[,;.]?$/))){ push("ref",s0,p,{refs:expandRefs(m[2]?m[1]+"-"+m[2]:m[1]),style:"#"}); continue; }
+      if((m=w.match(db==="ebsco"?/^S(\d{1,3})$/i:/^S(\d{1,3})$/))){ push("ref",s0,p,{refs:[+m[1]],style:"S"}); continue; }
+      if(/^\d{1,3}$/.test(w)){ push("w",s0,p,{num:+w}); continue; }
+      if((m=w.match(/^(TS|TI|AB|AK|KP|ALL|TITLE|ABSTRACT|AUTHKEY|AU|SO|PY|DT|LA|WC|SU|DO|UT|PMID)=(.*)$/i))){ push("pre",s0,s0+m[1].length+1,{fam:"W"}); continue; }
+      if(w==="="){ var lp=T[T.length-1]; if(lp&&(lp.k==="w"||lp.k==="pre")){ lp.k="pre"; lp.fam="W"; lp.e=p; } i=p; continue; }
+      var nx=N.slice(p,e).match(/^\s*(.)/), nc=nx?nx[1]:"";
+      if(/^(?:TITLE-ABS-KEY-AUTH|TITLE-ABS-KEY|TITLE-ABS|TITLE|ABS|KEY|AUTHKEY|INDEXTERMS|DOCTYPE|LANGUAGE|PUBYEAR|SRCTITLE|AFFIL|LIMIT-TO|EXCLUDE|SUBJAREA|ALL|AUTH|REF)$/i.test(w)&&nc==="("&&(db==="scopus"||/-|^(?:AUTHKEY|INDEXTERMS)$/i.test(w)||w===w.toUpperCase())){ push("pre",s0,p,{fam:"S"}); continue; }
+      if((db==="ebsco"&&EB_PRE[w.toUpperCase()]&&(w===w.toUpperCase()||nc==="("))||(/^(?:TI|AB|XB|TX|MH|MM|MW)$/.test(w)&&(nc==="("||nc==='"'))){ push("pre",s0,p,{fam:"B"}); continue; }
+      if(/^(?:PUBYEAR)$/i.test(w)){ (m=N.slice(p,e).match(/^\s*(?:>|<|=|AFT|BEF|IS)\s*=?\s*\d{4}/i)); push("w",s0,m?p+m[0].length:p,{tagged:1,fam:"S"}); continue; }
+      var after=T.length&&T[T.length-1].k===")"&&/^[.:\/]/.test(w);
+      var tk2=push(after?"gsuf":"w",s0,p); deco(tk2,w,s0);
+    }
+    return heads(T,N,db);
+    function deco(t,sfx,off){   // 判斷後綴屬於哪一種資料庫語法
+      var r;
+      if((r=sfx.match(/\[([^\]]*)\]?[^\[]*$/))&&!/^\[/.test(t.phrase?"":sfx)){ t.tag=r[0]; t.tagS=off+r.index; t.tagged=1; return; }
+      if((r=sfx.match(/^\[[^\]]*\]/))){ t.tag=r[0]; t.tagS=off; t.tagged=1; return; }
+      if((r=sfx.match(/\/(?:exp|de|mj)(?:\/(?:mj|exp|de|dd_\w+|dm_\w+))*$/i))||(t.phrase&&(r=sfx.match(/^\/(?:exp|de|mj|dd_|dm_|exp\/).*$/i)))){ t.fam="E"; t.head=1; t.tagged=1; t.sfxS=off+r.index; return; }
+      if((r=sfx.match(COLON))){ t.fam="EC"; t.tagged=1; t.sfxS=off+r.index; return; }
+      if((r=sfx.match(/\.([a-z]{2}(?:,\s*[a-z]{2})*),?\.?$/i))&&(r.index>0||t.phrase||t.k==="gsuf")){
+        var cs=r[1].toLowerCase().split(/,\s*/), un=cs.filter(function(x){ return !OV_CODES[x]; });
+        if(!un.length||t.phrase||t.k==="gsuf"||/\.$/.test(sfx)){ t.fam="O"; t.tagged=1; t.sfxS=off+r.index; if(un.length) t.unk=un; return; }
+      }
+      if((r=sfx.match(/\.(tiab|tiabkw|title|abstract|mesh)\.?$/i))){ t.fam="O"; t.tagged=1; t.sfxS=off+r.index; t.unk=[r[1]]; return; }
+      if((r=sfx.match(/\/(?:([a-z]{2})(?:,\s*[a-z]{2})*)?$/))&&(t.phrase||r.index>0)&&(!r[1]||db==="ovid")&&r[1]!=="or"){ t.fam="O"; t.head=1; t.ohead=1; t.tagged=1; t.sfxS=off+r.index; }
+    }
+  }
+  function prox(w,db){
+    var m;
+    if((m=w.match(/^adj(\d*)$/i))) return (db==="ovid"||m[1]||/^ADJ/.test(w))?{op:"ADJ",fam:"ADJ",n:m[1]===""?null:+m[1]}:null;
+    if((m=w.match(/^(near|next)\/(\d+)$/i))) return {op:m[1].toUpperCase(),fam:m[1].toUpperCase(),n:+m[2]};
+    if((m=w.match(/^(NEAR|NEXT)$/))&&db!=="pubmed") return {op:m[1],fam:m[1],n:null};
+    if((m=w.match(/^(near|next)(\d+)$/i))) return {op:m[1].toUpperCase(),fam:m[1].toUpperCase(),n:+m[2],bad:1};
+    if((m=w.match(/^adj\/(\d+)$/i))) return {op:"ADJ",fam:"ADJ",n:+m[1],bad:1};
+    if((m=w.match(/^(w|pre|p)\/(\d+)$/i))) return {op:m[1].toUpperCase(),fam:m[1].toUpperCase()==="W"?"W/":"PRE/",n:+m[2]};
+    if((m=w.match(db==="ebsco"?/^([NW])(\d+)$/i:/^([NW])(\d{1,2})$/))) return {op:m[1].toUpperCase(),fam:"NW",n:+m[2]};
+    if(w==="SAME"&&db==="wos") return {op:"SAME",fam:"SAME",n:null};
+    return null;
+  }
+  /* 未加引號的多字主題詞併成一個：exp Diabetes Mellitus, Type 2/、Head and Neck Neoplasms/、Wounds and Injuries[mh] */
+  function heads(T,N,db){
+    var o=[];
+    T.forEach(function(t){
+      var isH=t.ohead||(t.tag&&!t.phrase&&/^\[\s*(?:mh|mesh|majr|mj|mesh terms?|mesh major topics?)\b/i.test(t.tag));
+      if(isH){
+        var bare=function(x){ return x&&x.k==="w"&&!x.tagged&&!x.phrase; };
+        for(;;){
+          var L=o[o.length-1];
+          if(bare(L)||(L&&L.k==="prox"&&!/\d/.test(L.v)&&t.ohead&&false)){ t.s=L.s; o.pop(); }
+          else if(L&&L.k==="op"&&L.op!=="NOT"&&L.low&&L.v==="and"&&bare(o[o.length-2])){ o.pop(); }
+          else break;
+        }
+        t.v=N.slice(t.s,t.e); t.head=1; delete t.num;
+      }
+      o.push(t);
+    });
+    return o;
+  }
+
+  /* ---------- 各資料庫接受的寫法 ---------- */
+  var PROX_OK={pubmed:[],ovid:["ADJ"],embase:["NEAR","NEXT"],cochrane:["NEAR","NEXT"],ebsco:["NW"],wos:["NEAR","SAME"],scopus:["W/","PRE/"]};
+  var PROX_HOW={pubmed:'"heart failure"[tiab:~3]',ovid:"ADJ3",embase:"NEAR/3、NEXT/3",cochrane:"NEAR/3、NEXT",ebsco:"N3、W3",wos:"NEAR/3",scopus:"W/3、PRE/3"};
+  var FAM_OK={pubmed:["P"],ovid:["O"],embase:["E","EC","L"],cochrane:["EC","C"],ebsco:["B"],wos:["W"],scopus:["S"]};
+  var FIELD_HOW={pubmed:"[tiab]、[mh]",ovid:".ti,ab,kf.、exp …/",embase:":ti,ab,kw、/exp",cochrane:':ti,ab,kw、[mh "…"]',ebsco:'TI ( )、AB ( )、MH "…"',wos:"TS=( )、TI=( )",scopus:"TITLE-ABS-KEY( )"};
+  var FAM_NAME={P:"PubMed",O:"Ovid",E:"Embase.com",EC:"Embase.com／Cochrane",L:"Embase.com",C:"Cochrane",B:"EBSCOhost",W:"Web of Science",S:"Scopus"};
+  var en=function(s){ return s.replace(/、/g,", ").replace(/／/g," / "); };
+
+  function check(raw, db, opt){   // opt.label：報告與訊息用的資料庫名稱；opt.ebv："MH"｜"DE"（EBSCOhost 主題詞欄位類型）
+    opt=opt||{}; var LBL=opt.label||LBL;
+    var N=norm(raw), S=split(N), F=[];
+    function add(st,rule,el,sev,spans,zh,enm,fzh,fen,edits){ F.push({rule:rule,el:el,sev:sev,line:st.n,si:S.indexOf(st),spans:spans,msg:{zh:zh,en:enm},fix:{zh:fzh||"",en:fen||""},edits:edits||null}); }
+    var sp=function(t){ return [t.s,t.e]; };
+    S.forEach(function(st){ st.T=tokenize(N,st,db); });
+    var byN={}; S.forEach(function(st,i){ if(byN[st.n]===undefined) byN[st.n]=i; else add(st,"dupline",5,"chk",[[st.s,Math.min(st.e,st.s+12)]],"行號 "+st.n+" 出現兩次，引用時會不知道是指哪一行。","Line number "+st.n+" is used twice, so references to it are ambiguous.","重新編號，並核對後面的行號引用。","Renumber the lines and check later references."); });
+    var used={}, anyRef=false;
+
+    S.forEach(function(st,si){
+      var T=st.T;
+      /* 5：全形／彎引號 */
+      var fw=[], ed=[];
+      for(var i=st.s;i<st.e;i++){ var c=raw[i], n=N[i]; if(c===n||/\s/.test(c)||n===" "||n==="-"&&!/\uFF0D/.test(c)) continue;
+        if(n==="'"&&/[A-Za-z]/.test(raw[i-1]||"")&&/[A-Za-z]/.test(raw[i+1]||"")) continue;
+        fw.push([i,i+1]); ed.push([i,i+1,n]); }
+      if(fw.length) add(st,"fullwidth",5,db==="pubmed"?"tip":"err",fw,"有 "+fw.length+" 個彎引號或全形符號（多半是從 Word 貼上時自動轉換的）"+(db==="pubmed"?"。PubMed 會自動轉換，但貼到其他資料庫可能認不得。":"，資料庫可能認不得。"),"Found "+fw.length+" curly quote(s) or full-width character(s), usually auto-converted by Word. "+(db==="pubmed"?"PubMed converts them automatically, but other databases may not recognise them.":"The database may not recognise them."),"改成半形直引號與半形符號。","Replace them with straight quotes and half-width characters.",ed);
+      /* 5：引號不成對 */
+      var qbad=st.badQuote!=null;
+      if(qbad){ var qe=st.badQuote+1; while(qe<st.e&&!/[\s)]/.test(N[qe])) qe++;
+        add(st,"quote",5,"err",[[st.badQuote,qe]],"引號不成對，後面的詞可能都被當成同一個片語。標示處是最可能漏掉另一半的位置。","Unpaired quotation mark; the terms after it may all be read as one phrase. The highlight marks the most likely spot.","補上缺少的引號。修正後請再檢查一次，這一行的括號與運算元要等引號成對才查得準。","Add the missing quotation mark, then check again: brackets and operators on this line can only be checked reliably once quotes are paired."); }
+      if(st.limit) return refs(st,si,T,null);
+
+      /* 樹：只看每一層括號裡的順序 */
+      var root={k:"g",items:[],s:st.s,e:st.e}, stack=[root], open=[], unb=[];
+      T.forEach(function(t){
+        var top=stack[stack.length-1];
+        if(t.k==="("){ var g={k:"g",items:[],s:t.s,e:st.e}; top.items.push(g); stack.push(g); open.push(t); }
+        else if(t.k===")"){ if(stack.length===1) unb.push([t,0]); else { stack.pop().e=t.e; open.pop(); } }
+        else if(t.k==="gsuf"){ var L=top.items[top.items.length-1]; if(L&&L.k==="g"){ L.suf=t; L.e=t.e; } }
+        else top.items.push(t);
+      });
+      open.forEach(function(t){ unb.push([t,1]); });
+      /* 2：括號 */
+      if(unb.length&&!qbad){ var no=unb.filter(function(u){ return u[1]; }).length, nc=unb.length-no;
+        add(st,"paren",2,"err",unb.map(function(u){ return sp(u[0]); }),"括號不成對："+(no?"有 "+no+" 個左括號沒有關上":"")+(no&&nc?"，":"")+(nc?"多出 "+nc+" 個右括號":"")+"。","Unbalanced brackets: "+(no?no+" opening bracket(s) never closed":"")+(no&&nc?", ":"")+(nc?nc+" extra closing bracket(s)":"")+".","從標示的括號開始，核對每個概念的起訖。標示處是程式配對後剩下的那一個，真正漏掉的位置可能在別處。","Starting from the highlighted bracket, check where each concept begins and ends. The highlight is the one left over after pairing; the actual gap may be elsewhere."); }
+
+      var mixed=[], inner=[], miss=[], dang=[], lows=[], nots=[];
+      var hasRef=T.some(function(t){ return t.k==="ref"||t.k==="comb"; });
+      (function walk(g,depth){
+        var it=g.items, ops=it.filter(function(x){ return x.k==="op"; }), or=ops.filter(function(x){ return x.op==="OR"; }), an=ops.filter(function(x){ return x.op!=="OR"; });
+        g.hasAnd=an.some(function(x){ return x.op==="AND"; });
+        if(or.length&&an.length) mixed.push(or.length<=an.length?or[0]:an[0]);
+        var isOp=function(x){ return x&&(x.k==="op"||x.k==="prox"); }, prev=null;
+        if(g!==root&&!it.length) dang.push([g.s,g.e]);
+        it.forEach(function(x,ix){
+          if(x.k==="g") walk(x,depth+1);
+          if(isOp(x)&&(!prev||isOp(prev)||ix===it.length-1)) dang.push(isOp(prev)?[prev.s,x.e]:sp(x));
+          if(prev&&!isOp(x)&&!isOp(prev)&&prev.k!=="pre"&&(prev.k==="g"||x.k==="g"||prev.phrase||x.phrase||prev.head||prev.tagged||x.k==="ref"||prev.k==="ref"||x.k==="comb"||prev.k==="comb"||x.k==="pre")) miss.push([prev,x]);
+          prev=x;
+        });
+        if(or.length&&!an.length) it.forEach(function(x){ if(x.k==="g"&&x.hasAnd) inner.push(x); });
+      })(root,0);
+      T.forEach(function(t){ if(t.k==="op"){ if(t.low) lows.push(t); if(t.op==="NOT") nots.push(t); } });
+
+      var ok=!unb.length&&!qbad;
+      if(ok&&mixed.length) add(st,"mixed",2,"err",mixed.map(sp),"同一層括號裡同時有 OR 和 AND／NOT。"+(db==="pubmed"?"PubMed 會由左到右依序運算":"各資料庫的運算順序不同")+"，結果可能不是你要的。","OR is mixed with AND/NOT at the same bracket level. "+(db==="pubmed"?"PubMed works strictly from left to right":"Databases process operators in different orders")+", so the result may not be what you intend.","用括號把同一概念的 OR 詞包起來，例如 (a OR b) AND c。","Bracket the OR terms of each concept, e.g. (a OR b) AND c.");
+      if(ok&&dang.length) add(st,"dangling",2,"err",dang,"運算元前後缺少檢索詞，或有空的括號、連續兩個運算元。","An operator is missing a term on one side, or there are empty brackets or two operators in a row.","補上漏掉的詞，或刪掉多餘的運算元。","Add the missing term or delete the extra operator.");
+      if(ok&&miss.length) add(st,"missingop",2,"chk",miss.map(function(p){ return [p[0].k==="g"?p[0].e-1:p[0].s,p[1].k==="g"?p[1].s+1:p[1].e]; }),"兩個檢索詞之間沒有運算元。有些資料庫會自動當成 AND，有些會出錯。","No operator between two terms. Some databases silently insert AND; others return an error.","確認是否漏了 OR 或 AND。","Check whether OR or AND is missing.");
+      if(db==="pubmed"&&lows.length) add(st,"lowercase",2,"err",lows.map(sp),"布林運算元要大寫；這裡寫成小寫的 "+uniq(lows).join("、")+"。PubMed 雖然讀得懂，但小寫容易和檢索詞混淆，貼到其他資料庫也可能被當成檢索詞。","Boolean operators must be in uppercase; this line uses lowercase "+uniq(lows).join(", ")+". PubMed reads them, but lowercase is easily confused with search terms and other databases may treat them as words.","改成大寫 "+uniq(lows).join("、").toUpperCase()+"。","Change to uppercase "+uniq(lows).join(", ").toUpperCase()+".",lows.map(function(t){ return [t.s,t.e,t.v.toUpperCase()]; }));
+      if(nots.length) add(st,"not",2,"chk",nots.map(sp),"用了 NOT，可能連同相關文獻一起排除。","NOT is used and may exclude relevant records.","確認有必要排除，並在報告中說明理由。","Confirm the exclusion is needed and justify it in your report.");
+      if(db==="scopus"){ var sn=nots.filter(function(t){ return !t.andnot; }); if(sn.length) add(st,"scopusnot",2,"err",sn.map(sp),"Scopus 的排除運算元是 AND NOT，不是單獨的 NOT。","Scopus uses AND NOT, not NOT on its own.","改成 AND NOT。","Change to AND NOT."); }
+      if(ok&&!hasRef&&inner.length) add(st,"innerand",2,"chk",inner.map(sp),"OR 串裡夾了 AND 組合。可能是刻意的片語拆字，也可能是括號放錯。","An AND combination sits inside an OR list. It may be a deliberate way of splitting a phrase, or a misplaced bracket.","若是要找彼此靠近的詞，可考慮改用鄰近運算元，會比 AND 精準。","If the words should appear near each other, consider a proximity operator, which is more precise than AND.");
+
+      /* 2：鄰近 */
+      var pr=T.filter(function(t){ return t.k==="prox"; }), okp=PROX_OK[db];
+      var wrong=pr.filter(function(t){ return t.bad||okp.indexOf(t.fam)<0; });
+      if(wrong.length) add(st,"proxdb",2,"err",wrong.map(sp),uniq(wrong).join("、")+" 不是 "+LBL+" 的鄰近寫法。",uniq(wrong).join(", ")+" is not valid proximity syntax in "+LBL+".","改用 "+PROX_HOW[db]+"。距離的算法各庫不同，可用語法轉換器換算。","Use "+en(PROX_HOW[db])+". Distances are counted differently across databases; the Syntax Converter can convert them.");
+      if(db==="embase"){ var nn=pr.filter(function(t){ return t.n===null&&!t.bad&&okp.indexOf(t.fam)>=0; }); if(nn.length) add(st,"proxnum",2,"err",nn.map(sp),"Embase.com 的 NEAR、NEXT 後面要加距離。","NEAR and NEXT need a distance in Embase.com.","例如 NEAR/3。","For example, NEAR/3."); }
+      var far=pr.filter(function(t){ return t.n!==null&&(t.n>=10||t.n===0); });
+      var tagged=T.filter(function(t){ return t.tag; }), ptag=tagged.filter(function(t){ return /:\s*~\s*\d+/.test(t.tag); });
+      ptag.forEach(function(t){ var d=+t.tag.match(/~\s*(\d+)/)[1]; if(d>=10) far.push(t); });
+      if(far.length){ var z=far.some(function(t){ return t.n===0; }), big=far.some(function(t){ return t.n!==0; });
+        add(st,"proxdist",2,"tip",far.map(sp),(big?"鄰近距離在 10 以上，效果接近 AND。":"")+(z?"鄰近距離是 0，"+(/ovid|embase|cochrane/.test(db)?"這個資料庫的距離從 1 起算，1 就是相鄰。":"表示兩個詞必須相鄰。"):""),(big?"A distance of 10 or more behaves almost like AND. ":"")+(z?(/ovid|embase|cochrane/.test(db)?"Distance 0: this database counts from 1, where 1 means adjacent.":"Distance 0 means the two terms must be adjacent."):""),"確認距離是刻意設定的。","Confirm the distance is intentional."); }
+      if(db==="pubmed"&&ptag.length){
+        var tr=ptag.filter(function(t){ return /\*/.test(N.slice(t.s,t.tagS)); }), nq=ptag.filter(function(t){ return !t.phrase; }), nf=ptag.filter(function(t){ return !/^\[\s*(?:ti|title|tiab|title\/abstract|ad|affiliation)\s*:/i.test(t.tag); });
+        if(tr.length) add(st,"pmprox",2,"err",tr.map(sp),"PubMed 的鄰近檢索不能用切截符號 *，用了會變成一般片語檢索。","PubMed proximity searching does not support truncation (*); it falls back to an ordinary phrase search.","拿掉 *，把字尾變化分別寫出來，用 OR 連接。","Remove * and write out the word variants, joined with OR.");
+        if(nq.length) add(st,"pmprox",2,"err",nq.map(sp),"PubMed 的鄰近檢索，詞要放在雙引號裡。","Terms in a PubMed proximity search must be in double quotes.","例如 \"heart failure\"[tiab:~3]。","For example, \"heart failure\"[tiab:~3].");
+        if(nf.length) add(st,"pmprox",2,"err",nf.map(sp),"PubMed 的鄰近檢索只支援 [ti]、[tiab]、[ad] 三種欄位。","PubMed proximity works only with the [ti], [tiab] and [ad] fields.","改用其中一種欄位。","Use one of these fields."); }
+
+      /* 5：欄位標籤 */
+      var fam={}, unk=[];
+      T.forEach(function(t){
+        var f=t.fam&&t.k!=="prox"?t.fam:null, a=[t.sfxS!=null?t.sfxS:t.s,t.e];
+        if(t.tag){ a=[t.tagS,t.tagS+t.tag.length]; var b=(t.tag.match(/^\[([^\]]*)\]?/)||["",""])[1].toLowerCase().trim().replace(/\s*:\s*(?:noexp|~\s*\d+)$/,"").replace(/\s+/g," ");
+          if(db==="pubmed"){ if(!PM_TAGS[b]) unk.push(a); else if(t.k==="gsuf") (fam.G=fam.G||[]).push(a); return; }
+          if(PM_TAGS[b]) f="P"; }
+        if(t.unk&&db==="ovid") unk.push(a);
+        if(f&&FAM_OK[db].indexOf(f)<0) (fam[f]=fam[f]||[]).push(a);
+      });
+      Object.keys(fam).forEach(function(f){
+        if(f==="G") return add(st,"pmgroup",5,"err",fam.G,"PubMed 不能把欄位標籤加在整個括號後面，標籤會被忽略，變成查所有欄位。","PubMed does not apply a field tag to a whole bracketed group; the tag is ignored and all fields are searched.","把標籤分別加在括號裡的每一個詞後面。","Add the tag to each term inside the brackets.");
+        add(st,"fielddb",5,"err",fam[f],"標示處是 "+FAM_NAME[f]+" 的語法，"+LBL+" 認不得。","The highlighted syntax belongs to "+en(FAM_NAME[f])+"; "+LBL+" will not recognise it.","改成 "+LBL+" 的寫法，例如 "+FIELD_HOW[db]+"。如果資料庫選錯了，請在上方改選。","Use "+LBL+" syntax, e.g. "+en(FIELD_HOW[db])+". If the wrong database is selected, change it above."); });
+      if(unk.length) add(st,"unktag",5,"err",unk,"認不得這個欄位標籤："+uniqS(unk).join("、")+"，可能打錯字。"+(db==="pubmed"?"PubMed 會忽略它，改查所有欄位。":""),"Unrecognised field tag: "+uniqS(unk).join(", ")+". It may be a typo."+(db==="pubmed"?" PubMed ignores it and searches all fields.":""),(db==="pubmed"?"改成正確的標籤，例如 [tiab]、[ti]、[mh]。":"核對資料庫的欄位說明。"),(db==="pubmed"?"Use a valid tag, e.g. [tiab], [ti], [mh].":"Check the database's field guide."));
+      /* 5：EBSCOhost 主題詞欄位（CINAHL／MEDLINE 用 MH；ERIC、APA PsycInfo 等用 DE） */
+      if(db==="ebsco"&&opt.ebv){ var wv=T.filter(function(t){ return t.k==="pre"&&t.fam==="B"&&(opt.ebv==="MH"?/^DE$/i:/^(?:MH|MM|MJ)$/i).test(t.v.trim()); });
+        if(wv.length) add(st,"ebvocab",5,"err",wv.map(sp),opt.ebv==="MH"?LBL+" 的主題詞欄位是 MH（展開寫成 MH \"詞+\"），不是 DE。":LBL+" 的主題詞欄位是 DE（敘詞），不是 MH。",opt.ebv==="MH"?LBL+" uses MH for subject headings (MH \"term+\" to explode), not DE.":LBL+" uses DE for descriptors, not MH.",opt.ebv==="MH"?"改用 MH，並到該資料庫的 CINAHL Headings／MeSH 確認詞彙。":"改用 DE，並到該資料庫的索引典（Thesaurus）確認敘詞。",opt.ebv==="MH"?"Use MH and check the term in the database’s CINAHL Headings or MeSH.":"Use DE and check the term in the database’s thesaurus."); }
+      if(db==="pubmed"){   /* 切截太短：第一個 * 前至少 4 個字元（NLM 2024） */
+        var shw=[], sh=T.filter(function(t){ if(t.k!=="w") return false; var body=N.slice(t.s,t.tagS!=null?t.tagS:t.e).replace(/^"|"$/g,""), hit=false;
+          body.split(/\s+/).forEach(function(w){ var k=w.indexOf("*"); if(k>=0&&w.slice(0,k).replace(/[^A-Za-z0-9]/g,"").length<4){ hit=true; if(shw.indexOf(w)<0) shw.push(w.replace(/^["(]+|[")]+$/g,"")); } }); return hit; });
+        if(sh.length) add(st,"pmtrunc",5,"err",sh.map(sp),"PubMed 的切截符號 * 前面至少要有 4 個字元，也不能放在詞的開頭；這裡是："+shw.join("、")+"。","In PubMed, at least four characters must come before the truncation symbol (*), and it cannot start a word; found: "+shw.join(", ")+".","把字根寫長一點，或把字尾變化分別寫出來，用 OR 連接。","Use a longer stem, or spell out the variants and join them with OR."); }
+      refs(st,si,T,root);
+    });
+
+    function uniq(a){ var o=[]; a.forEach(function(t){ if(o.indexOf(t.v)<0) o.push(t.v); }); return o; }
+    function uniqS(a){ var o=[]; a.forEach(function(x){ var v=N.slice(x[0],x[1]); if(o.indexOf(v)<0) o.push(v); }); return o; }
+    /* 5：行號引用 */
+    function refs(st,si,T,root){
+      var R=[];
+      T.forEach(function(t){ if(t.k==="ref"||t.k==="comb") R.push(t); });
+      if(root){   // 純數字：Ovid 視為行號；其他庫只在「整行都是數字與運算元」時才視為行號
+        var pure=T.every(function(t){ return t.num||/^[()]$/.test(t.k)||t.k==="op"||t.k==="ref"||t.k==="comb"; })&&T.some(function(t){ return t.k==="op"; });
+        if(pure||db==="ovid") (function w(g){ if(g.suf) return; g.items.forEach(function(x,i){ if(x.k==="g") return w(x); if(!x.num) return; var a=g.items[i-1], b=g.items[i+1]; if((!a||a.k==="op")&&(!b||b.k==="op")&&(T.length>1)){ x.refs=[x.num]; x.style="n"; R.push(x); } }); })(root);
+      }
+      if(!R.length) return; anyRef=true;
+      var none=[], later=[], sty=[];
+      R.forEach(function(t){ t.refs.forEach(function(r){ if(byN[r]===undefined) none.push([r,t]); else if(byN[r]>=si) later.push([r,t]); else used[byN[r]]=1; });
+        if((db==="ovid"||db==="ebsco")&&t.style==="#"||db==="ebsco"&&t.style==="n"||db!=="ebsco"&&t.style==="S"||/pubmed|embase|cochrane|wos|scopus/.test(db)&&t.style==="n") sty.push(t); });
+      var rl=function(a){ var o=[]; a.forEach(function(x){ if(o.indexOf(x[0])<0) o.push(x[0]); }); return (o.length>6?o.slice(0,6).join("、")+"…":o.join("、")); }, rs=function(a){ var o=[],v=[]; a.forEach(function(x){ if(v.indexOf(x[1])<0){ v.push(x[1]); o.push(sp(x[1])); } }); return o; };
+      if(none.length) add(st,"noline",5,"err",rs(none),"引用了不存在的第 "+rl(none)+" 行。","Refers to line "+en(rl(none))+", which does not exist.","核對行號；如果只貼了部分檢索式，請貼上完整內容再檢查。","Check the line numbers. If you pasted only part of the strategy, paste all of it and check again.");
+      if(later.length) add(st,"laterline",5,"err",rs(later),"第 "+st.n+" 行引用了自己或後面的第 "+rl(later)+" 行，執行到這裡時那一行還沒有結果。","Line "+st.n+" refers to itself or to a later line ("+en(rl(later))+"), which has no results yet at this point.","可能是增刪行之後沒有更新行號，請逐一核對。","Lines may have been added or removed without updating the references; check each one.");
+      if(sty.length){ var tip=sty.every(function(t){ return t.style==="#"; }),
+          hz={ovid:"直接寫數字，例如 1 OR 2",ebsco:"寫成 S 加數字，例如 S1 AND S2"}[db]||"寫成 # 加數字，例如 #1 AND #2",
+          he={ovid:"plain numbers, e.g. 1 OR 2",ebsco:"S plus the number, e.g. S1 AND S2"}[db]||"# plus the number, e.g. #1 AND #2",
+          seen=uniq(sty).slice(0,3).join("、"), seenE=uniq(sty).slice(0,3).join(", ");
+        add(st,"refstyle",5,"err",sty.map(sp),LBL+" 的行號要"+hz+"；這裡寫成 "+seen+"。",LBL+" refers to lines with "+he+"; this line uses "+seenE+".","貼到資料庫執行前，請改成"+({ovid:"純數字",ebsco:"S1 這種"}[db]||"#1 這種")+"寫法。","Change the line references before running it in the database."); }
+    }
+    /* 5：孤兒行 */
+    if(S.length>1){
+      if(!anyRef){ add(S[S.length-1],"nocombo",5,"chk",[],"貼了 "+S.length+" 行，但沒有任何一行把它們組合起來。","There are "+S.length+" lines but none of them combines the others.","如果還有組合行（例如 #1 AND #2），請一起貼上；如果每一行是各自獨立的檢索式，可以略過。","If there is a combining line (e.g. #1 AND #2), paste it too; if each line is a separate search, ignore this."); }
+      else S.forEach(function(st,i){ if(i<S.length-1&&!used[i]) add(st,"orphan",5,"chk",[[st.s,st.e]],"第 "+st.n+" 行沒有被任何一行用到，不會影響最後的結果。","Line "+st.n+" is never used by another line, so it does not affect the final result.","確認是漏了組合，還是測試後留下來的行。","Check whether it was left out of a combination or is a leftover from testing."); });
+    }
+    var rank={err:0,chk:1,tip:2};
+    F.sort(function(a,b){ return a.si-b.si||rank[a.sev]-rank[b.sev]; });
+    F.forEach(function(f,i){ f.id=i; });
+    return {stmts:S,findings:F};
+  }
+  function applyEdits(raw,edits){ edits.slice().sort(function(a,b){ return b[0]-a[0]; }).forEach(function(x){ raw=raw.slice(0,x[0])+x[2]+raw.slice(x[1]); }); return raw; }
+  return {check:check,detect:detect,apply:applyEdits,LABEL:LABEL};
+})();
+</script>
+<script>
+function isEn(){ return document.body.classList.contains("en"); }
+function T(zh,en){ return isEn()?en:zh; }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function srCount(p,t){ try{ var _e=window.event; if(_e&&(_e.type==="click"||_e.type==="change")&&_e.target&&_e.target.closest){ var _b=_e.target.closest("button,[role=button],.btn,a,input,select,th,label"); if(_b) _b.__srExplicit=_e.timeStamp; } }catch(_x){} var c=function(o){ var n=0;(function f(){ try{ if(window.goatcounter&&window.goatcounter.count){ window.goatcounter.count(o); return; } }catch(e){ return; } if(n++<40) setTimeout(f,250); })(); }; c({path:p,title:t||p,event:true}); c({path:p+'-all',title:(t||p)+'（累計）',event:true,no_session:true}); }
+(function autoTrack(){ var P="press";
+  function nm(el){ return el.getAttribute("data-ev")||el.id||el.getAttribute("name")||el.value||(el.textContent||"").trim().slice(0,24)||el.tagName.toLowerCase(); }
+  function slug(s){ return (String(s).toLowerCase().replace(/\s+/g,"-").replace(/[^a-z0-9一-鿿_-]+/g,"").replace(/^-+|-+$/g,"").slice(0,40))||"x"; }
+  document.addEventListener("change", function(e){ var el=e.target; if(!el||!el.matches||el.hasAttribute("data-noauto")) return; if(el.matches("select")) srCount(P+"-sel-"+slug(nm(el))+"-"+slug(el.value)); }, false);
+  document.addEventListener("click", function(e){ var el=e.target&&e.target.closest?e.target.closest("button,[role=button],.btn,a.toolbtn,a.sendbtn"):null; if(!el||el.hasAttribute("data-noauto")||el.__srExplicit===e.timeStamp) return; srCount(P+"-btn-"+slug(nm(el))); }, false);
+})();
+/* ---------- 頁面 ---------- */
+var $=function(id){ return document.getElementById(id); };
+var DRAFT="sr_press_draft";   // 是否長期保存由齒輪設定決定（srStoreScript）
+var BASE=["pubmed","ovid","ovidem","embase","cochrane","ebsco","ebscode","wos","scopus"], FIX=["ovid","ovidem","ebsco","ebscode"], ORDER=BASE.slice();   // ORDER＝目前所有頁籤（含按 + 新增的 EBSCOhost 頁籤）
+var DBS={pubmed:"PubMed",ovid:"Ovid",embase:"Embase.com",cochrane:"Cochrane",ebsco:"EBSCOhost",ebscode:"EBSCOhost",wos:"WoS",scopus:"Scopus"};
+/* EBSCOhost 分兩類頁籤：主題詞欄位 MH（CINAHL、MEDLINE）與 DE（ERIC、APA PsycInfo 等），名稱可選可填 */
+var EBV={ovid:"OV",ovidem:"OV",ebsco:"MH",ebscode:"DE"};   // 平台頁籤的類型：OV＝Ovid；MH／DE＝EBSCOhost 主題詞欄位
+var EBLIST={OV:["MEDLINE","Embase"],MH:["CINAHL","MEDLINE"],DE:["ERIC","APA PsycInfo"]};   // 只列主要的，其他可自行填寫
+function eng(d){ return EBV[d]==="OV"?"ovid":EBV[d]?"ebsco":d; }   // 頁籤 → 檢查引擎的資料庫代號
+function ebDef(d){ return {ovid:"MEDLINE",ovidem:"Embase",ebsco:"CINAHL",ebscode:"ERIC"}[d]||(EBV[d]==="OV"?T("資料庫","database"):"EBSCOhost "+EBV[d]); }   // 沒填名稱時報告用的名稱
+function ebName(d){ return ((ST.names||{})[d]||"").trim()||ebDef(d); }
+function refreshOrder(){   // 依 ST.extra 重建頁籤順序：新增的 EBSCOhost 頁籤接在同類頁籤後面
+  EBV={ovid:"OV",ovidem:"OV",ebsco:"MH",ebscode:"DE"}; (ST.extra||[]).forEach(function(x){ EBV[x.id]=x.v; });
+  var mh=(ST.extra||[]).filter(function(x){ return x.v==="MH"; }).map(function(x){ return x.id; }), de=(ST.extra||[]).filter(function(x){ return x.v==="DE"; }).map(function(x){ return x.id; });
+  var ov=(ST.extra||[]).filter(function(x){ return x.v==="OV"; }).map(function(x){ return x.id; });
+  ORDER=["pubmed","ovid","ovidem"].concat(ov,["embase","cochrane","ebsco"],mh,["ebscode"],de,["wos","scopus"]); ST.sel=ORDER.slice();
+}
+function tabName(d){ if(EBV[d]==="OV") return "Ovid "+ebName(d); return EBV[d]?(((ST.names||{})[d]||"").trim()||(d==="ebsco"?T("CINAHL／MEDLINE","CINAHL/MEDLINE"):d==="ebscode"?T("ERIC 等","ERIC etc."):"EBSCOhost "+EBV[d])):DBS[d]; }   // 沒填名稱時頁籤顯示類別
+function fullName(d){ return EBV[d]==="OV"?"Ovid "+ebName(d):EBV[d]?ebName(d):PC.LABEL[d]; }   // EBSCOhost 頁籤只顯示資料庫名稱（Flora 12-21）
+function opts(d){ return EBV[d]==="OV"?{label:fullName(d)}:EBV[d]?{ebv:EBV[d],label:fullName(d)}:{}; }
+var ST={sel:ORDER.slice(),q:{},names:{},extra:[],cur:"pubmed"};   // 頁籤固定 7 個；有填寫的才檢查（sel 恆為全部）、各頁籤檢索式、目前頁籤
+var RES={};                                  // 各資料庫的檢查結果 {raw, R}
+var R=null, RAW="", RDB="", sel=-1, DONE=[]; // 目前頁籤的結果；DONE＝Word 報告要放的資料庫
+var ELS=[["研究問題轉譯","Question translation"],["布林與鄰近運算元","Boolean and proximity"],["控制詞彙","Subject headings"],["自由詞彙","Text words"],["拼寫、語法與行號","Spelling, syntax, line numbers"],["限制與篩選","Limits and filters"]];
+var SEV={err:["錯誤","error","errors"],chk:["請確認","to confirm","to confirm"],tip:["提示","tip","tips"]};
+var EXM={
+pubmed:{q:'#1 "Diabetes, Gestational"[mh] OR GDM[tiab] OR "gestational diabetes"[tiab]\n#2 "Exercise"[mh] OR "Exercise Therapy"[mh]\n#3 (exercise* OR walking OR yoga)[tiab]\n#4 "physical activity"[tiba] OR "resistance training"[tiab]\n#5 #2 OR #3\n#6 #1 AND #5',zh:"漏掉組合的行、整組加標籤、打錯的標籤",en:"A line left out, a tag on a whole group, a mistyped tag"},
+ovid:{q:'1. exp Diabetes, Gestational/\n2. (gestational adj2 diabet*).ti,ab,kf.\n3. GDM.ti,ab,kf.\n4. or/1-4\n5. exp Exercise/\n6. (exercise* or walking or yoga or (resistance NEAR/2 training)).ti,ab,kf.\n7. 5 or 6\n8. 4 and 7 or randomized controlled trial.pt.',zh:"行號範圍寫錯、別庫的鄰近語法、運算元混用",en:"Wrong line range, another database’s proximity syntax, mixed operators"},
+embase:{q:"#1 'pregnancy diabetes mellitus'/exp OR “gestational diabet*”:ti,ab,kw OR gdm:ti,ab,kw\n#2 'exercise'/exp OR (exercise* OR walking OR yoga):ti,ab,kw\n#3 ((resistance OR strength) NEAR/2 training:ti,ab,kw\n#4 \"Exercise Therapy\"[mh] OR #2 OR #3\n#5 #1 AND #4",zh:"從 Word 貼上的彎引號、少一個括號、沿用 MeSH 語法",en:"Curly quotes from Word, a missing bracket, leftover MeSH syntax"},
+cochrane:{q:'#1 MeSH descriptor: [Diabetes, Gestational] explode all trees\n#2 (gestational ADJ2 diabet*):ti,ab,kw OR GDM:ti,ab,kw\n#3 #1 OR #2\n#4 MeSH descriptor: [Exercise] explode all trees\n#5 (exercise* OR walking OR yoga):ti,ab,kw\n#6 #4 OR #5\n#7 #3 AND #8',zh:"別庫的鄰近語法、引用不存在的行",en:"Another database’s proximity syntax, a reference to a missing line"},
+ebsco:{q:'S1 (MH "Diabetes Mellitus, Gestational") OR TI ( gestational N2 diabet* ) OR AB ( gestational N2 diabet* )\nS2 (MH "Exercise+") OR TI ( exercise* OR walking OR yoga ) OR AB ( exercise* OR walking OR yoga\nS3 TI ( resistance ADJ2 training ) OR AB ( resistance ADJ2 training )\nS4 #1 AND (#2 OR #3)',zh:"少一個括號、別庫的鄰近語法、行號寫法不同",en:"A missing bracket, another database’s proximity syntax, a different line-reference style"},
+wos:{q:'#1 TS=("gestational diabet*" OR GDM)\n#2 TS=(exercise* OR walking OR yoga)\n#3 TS=(resistance ADJ2 training)\n#4 "physical activity":ti,ab\n#5 #2 OR #3 OR #4\n#6 #1 AND #5 OR #3',zh:"別庫的鄰近語法與欄位、運算元混用",en:"Another database’s proximity syntax and field, mixed operators"},
+scopus:{q:'TITLE-ABS-KEY ("gestational diabet*" OR “GDM”)\nAND TITLE-ABS-KEY (exercise* OR walking OR yoga OR (resistance N2 training))\nNOT DOCTYPE (re)',zh:"彎引號、單獨的 NOT、別庫的鄰近語法",en:"Curly quotes, NOT on its own, another database’s proximity syntax"}
+};
+var EXN={
+wos:{q:'#1 TS=(“generative AI” OR ChatGPT OR "large language model*")\n#2 TS=(universit* OR "higher education" OR college*)\n#3 TS=((writing OR essay*) NEAR/3 (student* OR learner*))\n#4 TS=(academic ADJ2 integrity)\n#5 #3 OR #4\n#6 #1 AND #2 AND #7',zh:"彎引號、別庫的鄰近語法、引用不存在的行",en:"Curly quotes, another database’s proximity syntax, a reference to a missing line"},
+scopus:{q:'TITLE-ABS-KEY ("generative AI" OR chatgpt OR "large language model*")\nAND TITLE-ABS-KEY (universit* OR "higher education" OR college*\nAND TITLE-ABS-KEY ((writing OR essay*) NEAR/3 student* OR (academic W/2 integrity))',zh:"少一個括號、別庫的鄰近語法",en:"A missing bracket, another database’s proximity syntax"},
+ebscode:{q:'S1 DE "Artificial Intelligence" OR TI ( "generative AI" OR ChatGPT ) OR AB ( "generative AI" OR ChatGPT )\nS2 DE "Higher Education" OR TI ( universit* OR college* ) OR AB ( universit* OR college* )\nS3 TI ( (writing OR essay*) NEAR/3 student* ) OR AB ( (writing OR essay*) N3 student* )\nS4 S1 AND S2 AND S3 OR S5',zh:"別庫的鄰近語法、運算元混用、引用不存在的行",en:"Another database’s proximity syntax, mixed operators, a reference to a missing line"}
+};
+var EXT={med:{zh:"醫學：妊娠糖尿病 × 運動",en:"Medicine: gestational diabetes × exercise",d:EXM,note:["填入 PubMed、Ovid MEDLINE、Embase.com、Cochrane、CINAHL、WoS、Scopus 7 個頁籤，每個故意放了 2～3 個該庫常見的錯誤","Fills 7 tabs (PubMed, Ovid MEDLINE, Embase.com, Cochrane, CINAHL, WoS, Scopus), each with 2–3 mistakes typical of that database"]},nm:{zh:"非醫學：生成式 AI × 高等教育寫作",en:"Non-medical: generative AI × writing in higher education",d:EXN,note:["填入 ERIC、WoS、Scopus 3 個頁籤，其他頁籤空白；每個故意放了幾個錯誤","Fills the ERIC, WoS and Scopus tabs and leaves the rest empty; each has deliberate mistakes"]}};
+
+function save(){ try{ localStorage.setItem(DRAFT,JSON.stringify(ST)); }catch(e){} }
+function q(){ return ST.q[ST.cur]||""; }
+function useRes(db){ var x=RES[db]; R=x?x.R:null; RAW=x?x.raw:""; RDB=db; sel=-1; }
+function stale(db){ var x=RES[db]; return !!x&&(ST.q[db]||"")!==x.raw; }
+function checkDb(db){ var t=ST.q[db]||""; if(!t.trim()){ delete RES[db]; return; } RES[db]={raw:t,R:PC.check(t,eng(db),opts(db))}; }
+/* 頁籤 */
+function badge(d){
+  var x=RES[d]; if(!x) return ""; if(stale(d)) return '<span class="tbd st" title="'+T("已修改，請重新檢查","Changed; check again")+'">•</span>';
+  var e=x.R.findings.filter(function(f){ return f.sev==="err"; }).length, c=x.R.findings.filter(function(f){ return f.sev==="chk"; }).length;
+  return e?'<span class="tbd err" title="'+T("錯誤 "+e,e+" error(s)")+'">'+e+"</span>":c?'<span class="tbd chk" title="'+T("請確認 "+c,c+" to confirm")+'">'+c+"</span>":'<span class="tbd ok" title="'+T("沒有錯誤","No errors")+'">✓</span>';
+}
+function paintTabs(){
+  var lastOv=ST.sel.filter(function(d){ return EBV[d]==="OV"; }).pop(), lastEb=ST.sel.filter(function(d){ return EBV[d]&&EBV[d]!=="OV"; }).pop();
+  var plus=function(k,z,e){ return '<button type="button" class="tabadd" data-noauto data-add="'+k+'" title="'+T(z,e)+'" aria-label="'+T(z,e)+'">+</button>'; };
+  $("tabs").innerHTML=ST.sel.map(function(d){ var on=d===ST.cur; var cl=(on?"on ":"")+((ST.q[d]||"").trim()?"":"empty"); return '<button type="button" role="tab" data-noauto data-tab="'+d+'" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'"'+(cl.trim()?' class="'+cl.trim()+'"':"")+(cl.indexOf("empty")>=0?' title="'+T("空白：不檢查","Empty: not checked")+'"':"")+">"+esc(tabName(d))+badge(d)+"</button>"+(d===lastOv?plus("OV","新增 Ovid 資料庫","Add an Ovid database"):d===lastEb?plus("EB","新增 EBSCOhost 資料庫","Add an EBSCOhost database"):""); }).join("");
+}
+function hint(){   // 貼錯頁籤的提醒
+  var t=q(), d=t.trim()?PC.detect(t):null, h=$("dbInfo");
+  h.textContent=d&&d!==eng(ST.cur)?T("這段看起來是 "+PC.LABEL[d]+" 的語法，是不是貼錯頁籤了？","This looks like "+PC.LABEL[d]+" syntax. Is it in the wrong tab?"):"";
+}
+function ebBox(){ var d=ST.cur, on=!!EBV[d]; $("ebBox").hidden=!on; if(!on) return;
+  $("ebName").value=(ST.names||{})[d]||""; $("ebName").placeholder=ebDef(d); $("ebList").innerHTML=EBLIST[EBV[d]].map(function(n){ return '<option value="'+esc(n)+'">'; }).join("");
+  $("ebDel").hidden=FIX.indexOf(d)>=0;
+  $("ebNote").textContent=EBV[d]==="OV"?T("Ovid 平台的資料庫，例如 MEDLINE、Embase；其他資料庫可自行填寫","A database on Ovid, e.g. MEDLINE, Embase; type another name if needed"):EBV[d]==="MH"?T("主題詞欄位用 MH，例如 CINAHL、MEDLINE；其他資料庫可自行填寫","Uses MH for subject headings, e.g. CINAHL, MEDLINE; type another name if needed"):T("主題詞欄位用 DE，例如 ERIC、APA PsycInfo；其他資料庫可自行填寫","Uses DE for descriptors, e.g. ERIC, APA PsycInfo; type another name if needed"); }
+function go(db){ ST.cur=db; save(); ebBox(); $("q").value=q(); useRes(db); ph(); paintTabs(); hint(); render(); sync(); }
+function sync(){ var any=ST.sel.some(function(d){ return (ST.q[d]||"").trim(); }); $("runBtn").disabled=$("clrAllBtn").disabled=!ORDER.some(function(d){ return (ST.q[d]||"").trim(); })||!any; $("clrBtn").disabled=!q().trim(); $("stale").hidden=!stale(ST.cur); }
+function runAll(quiet){
+  $("status").textContent="";
+  ST.sel.forEach(checkDb); Object.keys(RES).forEach(function(d){ if(ST.sel.indexOf(d)<0) delete RES[d]; });
+  useRes(ST.cur); paintTabs(); render(); sync();
+  if(!quiet&&R){ $("resPanel").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}); $("resPanel").focus({preventScroll:true}); }
+}
+function cnt(a){ return ["err","chk","tip"].map(function(s){ var n=a.filter(function(f){ return f.sev===s; }).length; return n?'<span class="s-'+s+'">'+T(SEV[s][0]+" "+n,n+" "+SEV[s][n===1?1:2])+"</span>":""; }).filter(Boolean).join(T("、",", ")); }
+function segs(R,RAW,st,si){   // 一行檢索式依標示切段：[{t:文字, f:發現編號或 undefined}]（畫面與 Word 共用）
+  var mine=R.findings.filter(function(f){ return f.si===si; }), len=st.e-st.s, own=new Array(len);
+  mine.slice().sort(function(a,b){ var r={err:0,chk:1,tip:2}, w=function(f){ return f.spans.reduce(function(s,x){ return s+x[1]-x[0]; },0); }; return r[b.sev]-r[a.sev]||w(b)-w(a); }).forEach(function(f){ f.spans.forEach(function(p){ for(var i=Math.max(0,p[0]-st.s);i<Math.min(len,p[1]-st.s);i++) own[i]=f.id; }); });
+  var o=[],i=0; while(i<len){ var j=i; while(j<len&&own[j]===own[i]) j++; o.push({t:RAW.slice(st.s+i,st.s+j),f:own[i]}); i=j; } return o;
+}
+function render(){
+  var any=Object.keys(RES).length; $("resPanel").style.display=any?"":"none"; if(!any) return;
+  $("resDb").textContent=fullName(ST.cur);
+  if(!R){ ["sum","fixBar","view"].forEach(function(id){ $(id).innerHTML=""; }); $("cards").innerHTML='<p class="pnone">'+T("這個頁籤是空白的，不會列入檢查與報告。","This tab is empty, so it is not checked or included in the report.")+"</p>"; return; }
+  var F=R.findings;
+  $("sum").innerHTML='<div class="psum">'+ELS.map(function(e,i){ var n=i+1, a=F.filter(function(f){ return f.el===n; }), nm=n+". "+T(e[0],e[1]);
+    if(n!==2&&n!==5) return '<div class="pel off"><b>'+nm+'</b><span class="pc">'+T("請人工檢視","Review manually")+"</span></div>";
+    return '<button type="button" class="pel" data-noauto data-go="'+n+'"><b>'+nm+'</b><span class="pc">'+(a.length?cnt(a):'<span class="ok">'+T("沒有發現問題","No problems found")+"</span>")+"</span></button>"; }).join("")+"</div>";
+  var fx=F.filter(function(f){ return f.edits; }), ne=fx.reduce(function(s,f){ return s+f.edits.length; },0);
+  $("fixBar").innerHTML=fx.length?'<div class="pfixbar"><button type="button" class="copy" id="fixAll" data-noauto>'+T("一次修正 "+ne+" 處","Fix all "+ne)+"</button><span>"+T("只改引號、全形符號和運算元大小寫，不會動到檢索詞。","Only changes quotation marks, full-width characters and operator case; your terms stay the same.")+"</span></div>":"";
+  /* 帶行號的檢索式 */
+  $("view").innerHTML=R.stmts.map(function(st,si){
+    var mine=F.filter(function(f){ return f.si===si; }), worst=["err","chk","tip"].filter(function(s){ return mine.some(function(f){ return f.sev===s; }); })[0]||"";
+    var h=segs(R,RAW,st,si).map(function(g){ var t=esc(g.t); return g.f===undefined?t:'<span class="mk '+F[g.f].sev+'" data-f="'+g.f+'">'+t+"</span>"; }).join("");
+    return '<div class="pl '+worst+'"><div class="no">'+st.n+'</div><div class="tx">'+h+"</div></div>"; }).join("");
+  /* 發現卡片 */
+  var h=""; [2,5].forEach(function(n){ var a=F.filter(function(f){ return f.el===n; }); if(!a.length) return;
+    var r={err:0,chk:1,tip:2}; a.sort(function(x,y){ return r[x.sev]-r[y.sev]||x.si-y.si; });
+    h+='<div class="pgh" id="pg'+n+'">'+n+". "+T(ELS[n-1][0],ELS[n-1][1])+"</div>"+a.map(function(f){ var k=isEn()?"en":"zh";
+      return '<div class="pf" data-f="'+f.id+'"><div class="ph"><span class="s-'+f.sev+'">'+T(SEV[f.sev][0],{err:"Error",chk:"Please confirm",tip:"Tip"}[f.sev])+"</span>"+(f.spans.length?'<button type="button" data-noauto data-show="'+f.id+'">'+T("第 "+f.line+" 行","Line "+f.line)+(f.spans.length>1?T("，"+f.spans.length+" 處",", "+f.spans.length+" places"):"")+"</button>":"")+"</div><p>"+esc(f.msg[k])+"</p>"+(f.fix[k]?'<p class="fx">'+esc(f.fix[k])+"</p>":"")+(f.edits?'<button type="button" class="copy" data-noauto data-fix="'+f.id+'">'+T("修正這一項","Fix this")+"</button>":"")+"</div>"; }).join(""); });
+  $("cards").innerHTML=F.length?h:'<p class="pnone">'+T("布林與鄰近運算元、語法與行號都沒有發現問題。其他四個元素和錯字不在檢查範圍內，請自行檢視。","No problems found in Boolean and proximity operators, syntax or line numbers. The other four elements and spelling are not checked; please review them yourself.")+"</p>";
+  if(sel>=0) pick(sel,"");
+}
+function pick(id,go){
+  sel=id; var on=function(el){ el.classList.toggle("on",+el.getAttribute("data-f")===id); };
+  Array.prototype.forEach.call(document.querySelectorAll(".mk,.pf"),on);
+  var sm=matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
+  if(go==="card"){ var c=document.querySelector('.pf[data-f="'+id+'"]'); if(c) c.scrollIntoView({behavior:sm,block:"center"}); }
+  if(go==="view"){ var m=$("view").querySelector('.mk[data-f="'+id+'"]')||$("view").children[R.findings[id].si]; if(m) m.scrollIntoView({behavior:sm,block:"center"}); }
+}
+function fix(ids){   // 套用到目前頁籤；若輸入框已被改過就先重新檢查
+  if(q()!==RAW){ runAll(true); return; }
+  var e=[]; ids.forEach(function(i){ e=e.concat(R.findings[i].edits||[]); });
+  ST.q[ST.cur]=PC.apply(RAW,e); $("q").value=ST.q[ST.cur]; save(); checkDb(ST.cur); useRes(ST.cur); paintTabs(); render(); sync();
+  $("status").textContent=T("已修正 "+e.length+" 處，並重新檢查。","Fixed "+e.length+" and checked again."); srCount("press-fix","PRESS檢查-套用修正");
+}
+$("runBtn").setAttribute("data-noauto","");
+$("runBtn").addEventListener("click",function(){ runAll(); ST.sel.forEach(function(d){ if(RES[d]) srCount("press-run-"+d,"PRESS檢查-"+d); }); });
+$("clrBtn").addEventListener("click",function(){ ST.q[ST.cur]=""; $("q").value=""; delete RES[ST.cur]; useRes(ST.cur); save(); paintTabs(); hint(); render(); sync(); $("q").focus(); });
+$("clrAllBtn").setAttribute("data-noauto","");
+$("clrAllBtn").addEventListener("click",function(){   // 清空所有頁籤的檢索式與結果
+  var n=ORDER.filter(function(d){ return (ST.q[d]||"").trim(); }).length; if(!n) return;
+  if(!confirm(T("確定清除全部 "+n+" 個資料庫的檢索式與檢查結果？無法復原。","Clear the search strings and results for all "+n+" database(s)? This cannot be undone."))) return;
+  ST.q={}; RES={}; $("q").value=""; useRes(ST.cur); save(); $("status").textContent=""; paintTabs(); hint(); render(); sync(); $("q").focus(); srCount("press-clear-all","PRESS檢查-清除全部");
+});
+$("q").addEventListener("input",function(){ ST.q[ST.cur]=$("q").value; $("status").textContent=""; save(); hint(); paintTabs(); sync(); });
+$("ebName").addEventListener("input",function(){ ST.names=ST.names||{}; ST.names[ST.cur]=$("ebName").value; save(); if(RES[ST.cur]) checkDb(ST.cur), useRes(ST.cur), render(); $("resDb").textContent=fullName(ST.cur); paintTabs(); ph(); });
+$("tabs").addEventListener("click",function(e){ if(e.target.closest("[data-add]")) return addMenu(e.target.closest("[data-add]")); var b=e.target.closest("[data-tab]"); if(b) go(b.getAttribute("data-tab")); });
+function addTab(v){ ST.extra=ST.extra||[]; var p=v==="OV"?"ov":"eb", n=1; while(ST.extra.some(function(x){ return x.id===p+n; })) n++;
+  ST.extra.push({id:p+n,v:v}); refreshOrder(); go(p+n); $("ebName").focus(); srCount("press-"+p+"-add","PRESS檢查-新增"+(v==="OV"?"Ovid":"EBSCO")+"頁籤"); }
+function addMenu(btn){   // Ovid：直接新增；EBSCOhost：先選主題詞欄位類型
+  if(btn.getAttribute("data-add")==="OV") return addTab("OV");
+  var old=$("ebAddPop"); if(old){ old.remove(); return; }
+  var m=document.createElement("div"); m.id="ebAddPop"; m.className="ebaddpop"; m.setAttribute("role","menu");
+  m.innerHTML='<div class="eah">'+T("新增 EBSCOhost 資料庫：主題詞欄位用","Add an EBSCOhost database that uses")+'</div>'+[["MH",T("MH（例如 MEDLINE、CINAHL）","MH (e.g. MEDLINE, CINAHL)")],["DE",T("DE（例如 ERIC、APA PsycInfo）","DE (e.g. ERIC, APA PsycInfo)")]].map(function(o){ return '<button type="button" role="menuitem" data-noauto data-v="'+o[0]+'">'+o[1]+"</button>"; }).join("");
+  document.body.appendChild(m); var r=btn.getBoundingClientRect(); m.style.left=Math.min(r.left+scrollX,innerWidth-m.offsetWidth-8+scrollX)+"px"; m.style.top=(r.bottom+6+scrollY)+"px";
+  function close(){ m.remove(); document.removeEventListener("mousedown",out,true); document.removeEventListener("keydown",key,true); }
+  function out(e){ if(!m.contains(e.target)&&e.target!==btn) close(); } function key(e){ if(e.key==="Escape"){ close(); btn.focus(); } }
+  setTimeout(function(){ document.addEventListener("mousedown",out,true); },0); document.addEventListener("keydown",key,true);
+  m.querySelector("button").focus();
+  m.addEventListener("click",function(e){ var o=e.target.closest("[data-v]"); if(!o) return; close(); addTab(o.getAttribute("data-v")); });
+}
+$("ebDel").addEventListener("click",function(){   // 只有按 + 新增的頁籤可以移除
+  var d=ST.cur; if(FIX.indexOf(d)>=0) return;
+  if((ST.q[d]||"").trim()&&!confirm(T("移除「"+tabName(d)+"」頁籤和裡面的檢索式？","Remove the “"+tabName(d)+"” tab and its search string?"))) return;
+  var i=ST.sel.indexOf(d); ST.extra=ST.extra.filter(function(x){ return x.id!==d; }); delete ST.q[d]; delete RES[d]; if(ST.names) delete ST.names[d];
+  refreshOrder(); go(ST.sel[Math.max(0,i-1)]);
+});
+$("tabs").addEventListener("keydown",function(e){ var i=ST.sel.indexOf(ST.cur), n=e.key==="ArrowRight"?i+1:e.key==="ArrowLeft"?i-1:-9; if(n===-9) return; e.preventDefault(); n=(n+ST.sel.length)%ST.sel.length; go(ST.sel[n]); var b=$("tabs").querySelector('[data-tab="'+ST.sel[n]+'"]'); if(b) b.focus(); });
+function exPaint(){ Array.prototype.forEach.call(document.querySelectorAll("[data-ex]"),function(b){ var t=EXT[b.getAttribute("data-ex")]; b.querySelector(".ext b").textContent=T(t.zh,t.en); b.querySelector(".ext i").textContent=T(t.note[0],t.note[1]); b.querySelector(".exn").textContent=T(Object.keys(t.d).length+" 個資料庫",Object.keys(t.d).length+" databases"); }); }
+Array.prototype.forEach.call(document.querySelectorAll("[data-ex]"),function(b){ b.setAttribute("data-noauto",""); b.addEventListener("click",function(){
+  var t=b.getAttribute("data-ex"), X=EXT[t].d, mine=ORDER.some(function(d){ var v=(ST.q[d]||"").trim(); if(!v) return false; for(var k in EXT) for(var j in EXT[k].d) if(EXT[k].d[j].q===ST.q[d]) return false; return true; });
+  if(mine&&!confirm(T("載入範例會取代目前各頁籤的檢索式，確定嗎？","Loading the example replaces the search strings in your tabs. Continue?"))) return;
+  ST.q={}; ST.names={}; ST.extra=[]; refreshOrder(); ORDER.forEach(function(d){ if(X[d]) ST.q[d]=X[d].q; }); ST.cur=ORDER.filter(function(d){ return X[d]; })[0]; RES={};
+  save(); runAll(true); go(ST.cur); srCount("press-ex-"+t,"PRESS檢查-範例-"+t);
+}); });
+$("resPanel").addEventListener("click",function(e){
+  var t=e.target.closest("[data-go],[data-fix],#fixAll,.mk,.pf"); if(!t) return;
+  if(t.hasAttribute("data-go")){ var g=$("pg"+t.getAttribute("data-go")); if(g) g.scrollIntoView({behavior:"smooth",block:"start"}); return; }
+  if(t.id==="fixAll"){ fix(R.findings.filter(function(f){ return f.edits; }).map(function(f){ return f.id; })); return; }
+  if(t.hasAttribute("data-fix")){ fix([+t.getAttribute("data-fix")]); return; }
+  pick(+t.getAttribute("data-f"),t.classList.contains("mk")?"card":e.target.closest("[data-show]")?"view":"");
+});
+/* ---------- 下載 Word 報告（真正的 .docx；在瀏覽器內組檔，不上傳） ---------- */
+var HQ=[   // 人工檢視題：用自己的話寫，不照抄 PRESS 原文
+  [["檢索概念是否對應研究問題？有沒有太寬、太窄或多餘的概念？","Do the concepts match the research question? Is any concept too broad, too narrow or unnecessary?"]],
+  [["用 NOT 排除是否合理？鄰近距離是否適當？","Is each use of NOT justified? Are the proximity distances suitable?"]],
+  [["相關的控制詞彙是否齊全？是否該包含下位詞？","Are all relevant subject headings included? Should narrower terms be included?"]],
+  [["同義詞、縮寫、英美拼法是否齊全？切截位置是否適當？","Are synonyms, abbreviations and spelling variants covered? Is truncation placed well?"]],
+  [["有沒有錯字？（程式尚未檢查錯字）","Are there any spelling mistakes? (Spelling is not checked by the program.)"]],
+  [["語言、年代、研究設計等限制是否有理由？篩選器是否適合這個資料庫？","Are limits such as language, date and study design justified? Is any filter suitable for this database?"]]
+];
+function docx(EN){   // EN：true＝英文報告，與畫面語言無關；所有有填寫的資料庫合成一份
+  var L=function(z,e){ return EN?e:z; };
+  var X=function(s){ return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); };
+  var COL={err:"B42318",chk:"8A5A12",tip:"3F6273"}, BG={err:"FBE3DF",chk:"FAEBC8",tip:"DDE9EF"};
+  function r(t,o){ o=o||{}; var p=(o.mono?'<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas" w:eastAsia="微軟正黑體"/>':"")+(o.b?"<w:b/>":"")+(o.i?"<w:i/>":"")+(o.c?'<w:color w:val="'+o.c+'"/>':"")+(o.sz?'<w:sz w:val="'+o.sz+'"/>':"")+(o.u?'<w:u w:val="single" w:color="'+o.u+'"/>':"")+(o.bg?'<w:shd w:val="clear" w:color="auto" w:fill="'+o.bg+'"/>':"");
+    return String(t).replace(/\r/g,"").split("\n").map(function(x,i){ return "<w:r>"+(p?"<w:rPr>"+p+"</w:rPr>":"")+(i?"<w:br/>":"")+'<w:t xml:space="preserve">'+X(x)+"</w:t></w:r>"; }).join(""); }
+  function p(runs,st,extra){ return "<w:p>"+(st||extra?"<w:pPr>"+(st?'<w:pStyle w:val="'+st+'"/>':"")+(extra||"")+"</w:pPr>":"")+runs+"</w:p>"; }
+  function tbl(ws,head,rows){   // 只留橫線，標題列跨頁重複，列不跨頁切開
+    var cell=function(c,w,h){ return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(h?'<w:shd w:val="clear" w:color="auto" w:fill="EEF2F0"/>':"")+"</w:tcPr>"+(Array.isArray(c)?c.join(""):p(c,"Cell"))+"</w:tc>"; };
+    var ln=function(n,c){ return "<w:"+n+' w:val="single" w:sz="4" w:space="0" w:color="'+c+'"/>'; };
+    return '<w:tbl><w:tblPr><w:tblW w:w="'+ws.reduce(function(a,b){ return a+b; },0)+'" w:type="dxa"/><w:tblBorders>'+ln("top","8A958F")+ln("bottom","8A958F")+ln("insideH","D5DCD8")+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+ws.map(function(w){ return '<w:gridCol w:w="'+w+'"/>'; }).join("")+"</w:tblGrid>"+
+      (head?'<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>'+head.map(function(h,i){ return cell(r(h,{b:1}),ws[i],1); }).join("")+"</w:tr>":"")+
+      rows.map(function(x){ return "<w:tr><w:trPr>"+(x.split?"":"<w:cantSplit/>")+"</w:trPr>"+x.map(function(c,i){ return cell(c,ws[i]); }).join("")+"</w:tr>"; }).join("")+"</w:tbl>"+p("","Gap"); }
+  var d=new Date(), z=function(n){ return (n<10?"0":"")+n; }, day=d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()), k=EN?"en":"zh", box="\u2610 ", b="", o={err:0,chk:1,tip:2};
+  var ALL=[]; DONE.forEach(function(db){ ALL=ALL.concat(RES[db].R.findings); });
+  var num=function(a,s){ return a.filter(function(f){ return f.sev===s; }).length; };
+  var sum=function(a){ return a.length?["err","chk","tip"].map(function(s){ return r(L(SEV[s][0]+" "+num(a,s),num(a,s)+" "+SEV[s][num(a,s)===1?1:2]),{c:COL[s],b:1}); }).join(r(L("、",", "))):r(L("沒有發現問題","No problems found")); };
+  b+=p(r(L("檢索語法健檢紀錄","Search Syntax Check-up Record")),"Title");
+  b+=p(r(L("參考 PRESS 2015 的六個元素整理。程式只檢查語法是否符合各資料庫的寫法（第 2、5 項：括號、布林與鄰近運算元、欄位標籤、行號）；檢索詞的組配、拼錯字、自由詞彙與控制詞彙是否齊全、限制是否有理由等，需要自行或請同儕檢視。這份紀錄不等於已完成 PRESS 同儕審查；本工具仍在測試開發中。","Organised with reference to the six PRESS 2015 elements. The program only checks whether the syntax suits each database (elements 2 and 5: brackets, Boolean and proximity operators, field tags, line numbers). How the terms are combined, spelling, the completeness of text words and subject headings, and whether limits are justified must be reviewed by you or a peer. This record is not a completed PRESS peer review. The tool is still being tested and developed.")),"Note");
+  b+=tbl([2500,7138],null,[
+    [r(L("檢索主題","Topic"),{b:1}),r("")],
+    [r(L("資料庫","Databases"),{b:1}),r(DONE.map(function(x){ return fullName(x); }).join(L("、","; ")))],
+    [r(L("檢查日期","Date checked"),{b:1}),r(day)],
+    [r(L("檢查者","Checked by"),{b:1}),r("")]
+  ].concat(DONE.map(function(db){ return [r(fullName(db),{b:1}),sum(RES[db].R.findings)]; })));
+  b+=p(r(L("一、各資料庫的檢索策略與程式發現的問題","1. Search strategies and problems found, by database")),"Heading1");
+  DONE.forEach(function(db,di){ var X=RES[db], F=X.R.findings;
+    b+=p(r((di+1)+". "+fullName(db)),"Heading2");
+    b+=tbl([700,8938],["#",L("檢索式（標示處為程式發現的問題）","Search string (highlights mark the problems found)")],X.R.stmts.map(function(st,si){ var x=[r(st.n),segs(X.R,X.raw,st,si).map(function(g){ var f=g.f===undefined?null:F[g.f]; return r(g.t,f?{mono:1,sz:19,bg:BG[f.sev],u:COL[f.sev]}:{mono:1,sz:19}); }).join("")]; x.split=1; return x; }));
+    if(!F.length){ b+=p(r(L("第 2、5 項沒有發現問題。","No problems found in elements 2 and 5."))); return; }
+    var a=F.slice().sort(function(x,y){ return x.si-y.si||o[x.sev]-o[y.sev]; });
+    b+=tbl([700,1150,1500,3988,2300],["#",L("等級","Level"),L("元素","Element"),L("問題與建議","Problem and suggestion"),L("處理方式與理由","Action and reason")],a.map(function(f){ return [r(f.line),r(L(SEV[f.sev][0],{err:"Error",chk:"Please confirm",tip:"Tip"}[f.sev]),{b:1,c:COL[f.sev]}),r(f.el+". "+L(ELS[f.el-1][0],ELS[f.el-1][1])),[p(r(f.msg[k]),"Cell"),f.fix[k]?p(r(f.fix[k],{c:"55605A"}),"Cell"):""],[p(r(box+L("已修改","Revised")),"Cell"),p(r(box+L("刻意保留，理由：","Kept on purpose; reason:")),"Cell")]]; }));
+  });
+  b+=p(r(L("本報告參考 PRESS 的六個元素架構，提供其中兩個元素的語法檢查（詳見上述）；不等同於 PRESS 官方版的完整檢核。","This report draws on the six-element structure of PRESS and checks the syntax of two of the elements (see above); it is not equivalent to a full review with the official PRESS checklist."),{c:"C0392B"}),"Note",'<w:spacing w:before="240" w:after="160"/>');
+  b+=p(r(L("如您須完成 PRESS 檢核，請務必直接參考並引用：","If you need to complete a PRESS review, please consult and cite the originals directly:"),{b:1,c:"C0392B"}),"Note",'<w:pBdr><w:top w:val="single" w:sz="6" w:space="8" w:color="BFBBB0"/></w:pBdr><w:spacing w:before="120" w:after="40"/>');
+  b+=p(r("1. McGowan J, Sampson M, Salzwedel DM, Cogo E, Foerster V, Lefebvre C. PRESS – Peer Review of Electronic Search Strategies: 2015 Guideline Explanation and Elaboration (PRESS E&E). Ottawa: CADTH; 2016 Jan. https://www.cda-amc.ca/node/92248"),"Note",'<w:spacing w:after="40"/>');
+  b+=p(r("2. McGowan J, Sampson M, Salzwedel DM, Cogo E, Foerster V, Lefebvre C. PRESS Peer Review of Electronic Search Strategies: 2015 Guideline Statement. J Clin Epidemiol. 2016;75:40–46. doi:10.1016/j.jclinepi.2016.01.021"),"Note",'<w:spacing w:after="160"/>');
+  b+=p(r(L("本工具引用：","Cite this tool:"),{b:1}),"Note",'<w:pBdr><w:top w:val="single" w:sz="6" w:space="8" w:color="BFBBB0"/></w:pBdr><w:spacing w:before="200" w:after="40"/>');
+  b+=p(r(L("方靜如，SR × EBM Happy SearchHen 搜尋策略生成雞：檢索語法健檢。","Fang CJ, SR × EBM Happy SearchHen: Search Syntax Check-up. ")+"doi: 10.5281/zenodo.21960702"),"Note");
+  var W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"', H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  var sty=function(id,nm,pp,rp,next){ return '<w:style w:type="paragraph" w:styleId="'+id+'"><w:name w:val="'+nm+'"/><w:basedOn w:val="Normal"/>'+(next?'<w:next w:val="Normal"/>':"")+"<w:qFormat/><w:pPr>"+pp+"</w:pPr><w:rPr>"+rp+"</w:rPr></w:style>"; };
+  var files=[
+    ["[Content_Types].xml",H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>'],
+    ["_rels/.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ["word/_rels/document.xml.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>'],
+    ["word/styles.xml",H+"<w:styles "+W+'><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="微軟正黑體"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-GB" w:eastAsia="zh-TW"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="100" w:line="280" w:lineRule="atLeast"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'+
+      sty("Title","Title",'<w:spacing w:after="80"/>','<w:b/><w:color w:val="1F4538"/><w:sz w:val="36"/>',1)+sty("Heading2","heading 2",'<w:keepNext/><w:spacing w:before="220" w:after="80"/><w:outlineLvl w:val="1"/>','<w:b/><w:color w:val="2F6E5F"/><w:sz w:val="23"/>',1)+sty("Heading1","heading 1",'<w:keepNext/><w:spacing w:before="280" w:after="100"/><w:outlineLvl w:val="0"/>','<w:b/><w:color w:val="1F4538"/><w:sz w:val="26"/>',1)+sty("Cell","Table Text",'<w:spacing w:after="20"/>','<w:sz w:val="21"/>')+sty("Note","Note",'<w:spacing w:after="120"/>','<w:color w:val="55605A"/><w:sz w:val="19"/>')+sty("Gap","Table Gap",'<w:spacing w:after="0" w:line="120" w:lineRule="exact"/>','<w:sz w:val="8"/>')+"</w:styles>"],
+    ["word/footer1.xml",H+"<w:ftr "+W+'><w:p><w:pPr><w:jc w:val="center"/></w:pPr>'+['begin','','separate','1','end'].map(function(t,i){ return '<w:r><w:rPr><w:color w:val="55605A"/><w:sz w:val="18"/></w:rPr>'+(i===1?'<w:instrText xml:space="preserve"> PAGE </w:instrText>':i===3?"<w:t>1</w:t>":'<w:fldChar w:fldCharType="'+t+'"/>')+"</w:r>"; }).join("")+"</w:p></w:ftr>"],
+    ["word/document.xml",H+"<w:document "+W+"><w:body>"+b+'<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>']
+  ];
+  var nm=ORDER.filter(function(x){ return DONE.indexOf(x)>=0; }).map(function(x){ return (EBV[x]&&EBV[x]!=="OV"?ebName(x):tabName(x)).replace(/[^A-Za-z0-9\u4e00-\u9fff .-]/g,"").replace(/\s+/g," ").trim(); });
+  return {blob:new Blob([zip(files,d)],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}),name:L("檢索語法健檢紀錄_","Search_syntax_check-up_")+(nm.length<=3?nm.join("-"):L(nm.length+"個資料庫",nm.length+"_databases"))+"_"+day.replace(/-/g,"")+"_"+z(d.getHours())+z(d.getMinutes())+".docx"};
+}
+function zip(files,d){   // 不壓縮的 zip（store），不需要外部程式庫
+  var enc=new TextEncoder(), tab=[], n,c,i; for(n=0;n<256;n++){ c=n; for(i=0;i<8;i++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); tab[n]=c>>>0; }
+  var parts=[], cd=[], off=0, tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1), dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  var le=function(a){ var o=[]; a.forEach(function(x){ for(var j=0;j<x[1];j++) o.push((x[0]>>>(8*j))&255); }); return new Uint8Array(o); };
+  files.forEach(function(f){ var nm=enc.encode(f[0]), u=enc.encode(f[1]), crc=0xFFFFFFFF; for(var j=0;j<u.length;j++) crc=tab[(crc^u[j])&255]^(crc>>>8); crc=(crc^0xFFFFFFFF)>>>0;
+    var com=[[20,2],[0x800,2],[0,2],[tm,2],[dt,2],[crc,4],[u.length,4],[u.length,4],[nm.length,2],[0,2]];
+    parts.push(le([[0x04034b50,4]].concat(com)),nm,u); cd.push(le([[0x02014b50,4],[20,2]].concat(com,[[0,2],[0,2],[0,2],[0,4],[off,4]])),nm); off+=30+nm.length+u.length; });
+  var cs=cd.reduce(function(s,x){ return s+x.length; },0); var all=parts.concat(cd,[le([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[cs,4],[off,4],[0,2]])]);
+  var out=new Uint8Array(all.reduce(function(s,x){ return s+x.length; },0)), q=0; all.forEach(function(x){ out.set(x,q); q+=x.length; }); return out;
+}
+var DLANG="sr_press_doclang";   // 中文介面：報告語言勾選（只是偏好，不含檢索內容）
+try{ var _dl=localStorage.getItem(DLANG); if(_dl){ $("dlZh").checked=/z/.test(_dl); $("dlEn").checked=/e/.test(_dl); } }catch(e){}
+["dlZh","dlEn"].forEach(function(id){ $(id).addEventListener("change",function(){ if(!$("dlZh").checked&&!$("dlEn").checked) $(id==="dlZh"?"dlEn":"dlZh").checked=true;   // 至少留一個
+  try{ localStorage.setItem(DLANG,($("dlZh").checked?"z":"")+($("dlEn").checked?"e":"")); }catch(e){} }); });
+$("docBtn").addEventListener("click",function(){
+  if(ST.sel.some(function(d){ return stale(d)||((ST.q[d]||"").trim()&&!RES[d]); })) runAll(true);   // 有頁籤改過就先全部重新檢查，報告才會和畫面一致
+  DONE=ORDER.filter(function(d){ return ST.sel.indexOf(d)>=0&&RES[d]; }); if(!DONE.length) return;
+  var langs=[]; if(isEn()) langs=[true]; else { if($("dlZh").checked) langs.push(false); if($("dlEn").checked) langs.push(true); }
+  langs.forEach(function(en,i){ setTimeout(function(){ var w=docx(en), a=document.createElement("a"); a.href=URL.createObjectURL(w.blob); a.download=w.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },10000); },i*600); });
+  srCount("press-download-word","PRESS檢查-下載Word"); if(langs.length>1) srCount("press-download-word-both","PRESS檢查-下載Word-中英");
+});
+window.toggleLang=function(){
+  var b=document.body; b.classList.toggle("en"); var en=b.classList.contains("en");
+  $("langBtn").textContent=en?"中文":"English"; document.documentElement.lang=en?"en":"zh-Hant";
+  try{ localStorage.setItem("sr_lang", en?"en":"zh"); }catch(e){}
+  $("status").textContent=""; ph(); ebBox(); exPaint(); hint(); paintTabs(); render(); sync();
+};
+function ph(){ $("q").placeholder=T("貼上 "+fullName(ST.cur)+" 的檢索式（一行一個步驟，有沒有行號都可以）","Paste your "+fullName(ST.cur)+" search (one step per line, with or without line numbers)"); }
+try{ var d0=JSON.parse(localStorage.getItem(DRAFT)||"null"); if(d0&&d0.q){ ST.q=d0.q; ST.names=d0.names||{}; ST.extra=(d0.extra||[]).filter(function(x){ return /^(eb|ov)\d+$/.test(x.id)&&/^(MH|DE|OV)$/.test(x.v); }); refreshOrder(); ST.cur=ORDER.indexOf(d0.cur)>=0?d0.cur:"pubmed"; } }catch(e){}
+exPaint(); go(ST.cur); if(ST.sel.some(function(d){ return (ST.q[d]||"").trim(); })) runAll(true);   // 重新整理後直接顯示結果
+(function(){ var q=((location.search.match(/[?&]lang=(en|zh)/i)||[])[1]||(location.hash.match(/^#(en|zh)\b/i)||[])[1]||"").toLowerCase(); var want=q||(function(){try{return localStorage.getItem("sr_lang");}catch(e){return null;}})(); try{ if(want==="en" && !document.body.classList.contains("en")) window.toggleLang(); }catch(e){} if(q){ try{ localStorage.setItem("sr_lang", q); }catch(e){} } })();
+(function countLang(){ var lang=document.body.classList.contains("en")?"en":"zh"; var n=0;(function f(){ if(window.goatcounter&&window.goatcounter.count){window.goatcounter.count({path:"lang-"+lang,title:"介面語言-"+lang,event:true});window.goatcounter.count({path:"lang-"+lang+"-all",title:"介面語言-"+lang+"（累計）",event:true,no_session:true});}else if(n++<40){setTimeout(f,250);} })(); })();
+</script>
+<script>/* 頁面瀏覽路徑正規化：去除 ?lang 等 query，避免同頁被拆成多筆（不影響功能事件的顯式 path） */window.goatcounter={path:function(p){try{return location.pathname;}catch(e){return p;}}};</script>
+<script>
+/* 全域提示：把所有原生 title 改成 ⓘ 同款黑底白字氣泡；已用 .hastip（data-tip）者維持原樣。 */
+(function(){
+  var tip=document.createElement("div"); tip.id="gtip"; document.body.appendChild(tip);
+  var cur=null, orig=null;
+  function textFor(el){
+    var en=document.body.classList.contains("en");
+    if(en && el.getAttribute("data-tip-en")) return el.getAttribute("data-tip-en");
+    if(!en && el.getAttribute("data-tip-zh")) return el.getAttribute("data-tip-zh");
+    return el.getAttribute("title");
+  }
+  function hide(){ if(!cur) return; if(orig!=null && cur.getAttribute("title")==="") cur.setAttribute("title",orig); tip.classList.remove("show"); tip.style.display="none"; cur=null; orig=null; }
+  function show(el){
+    var txt=textFor(el); if(!txt) return;
+    orig=el.getAttribute("title"); if(orig!=null) el.setAttribute("title","");
+    cur=el; tip.textContent=txt; tip.style.display="block"; tip.classList.remove("show");
+    var r=el.getBoundingClientRect(), tb=tip.getBoundingClientRect();
+    var cx=r.left+r.width/2;
+    var left=Math.max(6, Math.min(cx-tb.width/2, window.innerWidth-tb.width-6));
+    var above=r.top > tb.height+14;
+    var top=above ? (r.top-tb.height-10) : (r.bottom+10);
+    tip.style.left=left+"px"; tip.style.top=top+"px";
+    tip.classList.toggle("above",above); tip.classList.toggle("below",!above);
+    tip.style.setProperty("--ax",(cx-left)+"px");
+    requestAnimationFrame(function(){ if(cur===el) tip.classList.add("show"); });
+  }
+  document.addEventListener("mouseover",function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var el=t.closest("[title],[data-tip-zh],[data-tip-en]");
+    if(!el){ if(cur) hide(); return; }
+    if(el.classList && el.classList.contains("hastip")) return;
+    if(el.closest(".hastip")) return;
+    if(el===cur) return;
+    hide(); show(el);
+  });
+  document.addEventListener("mouseout",function(e){
+    if(!cur) return; var to=e.relatedTarget;
+    if(to && (to===cur || (cur.contains && cur.contains(to)))) return;
+    hide();
+  });
+  window.addEventListener("scroll",hide,true);
+  document.addEventListener("click",hide,true);
+  window.addEventListener("blur",hide);
+})();
+</script>
+<script data-goatcounter="https://sr-toolkit.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script id="srPrefScript">
+/* 共用：① 提示文字只顯示目前語言（「中文 / English」雙語提示依語言切開）② 右上角「偏好設定」：提示文字 顯示／不顯示（localStorage: sr_pref_tips） */
+(function(){
+  var KEY="sr_pref_tips", cjk=/[一-鿿]/;
+  function isEn(){ return document.body.classList.contains("en") || document.documentElement.getAttribute("lang")==="en"; }
+  function lsGet(){ try{ return localStorage.getItem(KEY); }catch(e){ return null; } }
+  function lsSet(v){ try{ localStorage.setItem(KEY,v); }catch(e){} }
+
+  /* ① 雙語提示切語言 */
+  function split(v){ var i=String(v||"").lastIndexOf(" / "); if(i<0) return null; var a=v.slice(0,i).trim(), b=v.slice(i+3).trim(); return (cjk.test(a)&&!cjk.test(b)&&/[A-Za-z]{2}/.test(b))?{zh:a,en:b}:null; }
+  var ATTRS=["data-tip","title","data-title-keep","aria-label"];
+  function syncLang(){
+    var en=isEn();
+    ATTRS.forEach(function(at){
+      Array.prototype.forEach.call(document.querySelectorAll("["+at+"]"), function(el){
+        var bk="data-both-"+at, both=el.getAttribute(bk), cur=el.getAttribute(at)||"";
+        if(both===null){ if(!split(cur)) return; both=cur; el.setAttribute(bk,both); }
+        var sp=split(both); if(!sp){ el.removeAttribute(bk); return; }
+        if(cur!==both && cur!==sp.zh && cur!==sp.en){ var sp2=split(cur); if(!sp2){ el.removeAttribute(bk); return; } both=cur; el.setAttribute(bk,both); sp=sp2; }   // 程式改成新的雙語文字：改用新值；改成單語則不再覆蓋
+        var want=en?sp.en:sp.zh; if(cur!==want) el.setAttribute(at,want);
+      });
+    });
+  }
+
+  /* ② 提示文字 顯示／不顯示 */
+  function keepTitle(el){ var t=el.getAttribute&&el.getAttribute("title"); if(t){ el.setAttribute("data-title-keep",t); el.removeAttribute("title"); } }
+  function strip(root){ if(root.nodeType!==1) return; keepTitle(root); Array.prototype.forEach.call(root.querySelectorAll("[title]"), keepTitle); }
+  function restore(){ Array.prototype.forEach.call(document.querySelectorAll("[data-title-keep]"), function(el){ if(!el.hasAttribute("title")) el.setAttribute("title", el.getAttribute("data-title-keep")); el.removeAttribute("data-title-keep"); }); }
+  var tobs=null;
+  function applyTips(show){
+    document.body.classList.toggle("notips", !show);
+    if(!show){
+      strip(document.body);
+      if(!tobs){
+        tobs=new MutationObserver(function(muts){ muts.forEach(function(m){
+          if(m.type==="attributes") keepTitle(m.target);
+          else Array.prototype.forEach.call(m.addedNodes, strip);
+        }); });
+        tobs.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["title"]});
+      }
+    } else { if(tobs){ tobs.disconnect(); tobs=null; } restore(); syncLang(); }
+  }
+
+  var css=document.createElement("style"); css.id="srPrefStyle";
+  css.textContent=
+    ".srpref{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:none}"+
+    ".srpref>button{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:1px solid var(--sh-line,#C9D2CD);border-radius:50%;background:transparent;color:var(--sh-ink,#2b3a35);cursor:pointer;box-shadow:none}"+
+    ".srpref>button:hover,.srpref>button[aria-expanded=true]{border-color:var(--sh-green,#0f766e);color:var(--sh-green-d,#0f766e);background:transparent}"+
+    ".srpref svg{width:17px;height:17px}"+
+    ".srpop{position:absolute;z-index:10000;top:calc(100% + 8px);right:0;min-width:210px;padding:10px 12px;background:#fff;color:#23282D;border:1px solid #D5DCE0;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.16);font-size:13px;line-height:1.5;text-align:left;white-space:nowrap}"+
+    ".srpop[hidden]{display:none}"+
+    ".srph{font-weight:700;font-size:12px;color:#66717A;margin-bottom:6px}"+
+    ".srprow{display:flex;align-items:center;gap:12px;padding:5px 0;line-height:1.6}"+
+    ".srprow .srpl{font-weight:600;margin-right:2px}"+
+    ".srprow label{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}"+
+    ".srprow input{margin:0;accent-color:#0f766e;width:15px;height:15px}"+
+    "body.notips #gtip{display:none !important}"+
+    "body.notips .hastip::after,body.notips .hastip::before{display:none !important}"+
+    "body.notips .infotip:hover .tip{display:none}body.notips .infotip.show .tip,body.notips .infotip.show:hover .tip{display:block}";
+  document.head.appendChild(css);
+
+  var lang=document.getElementById("langBtn");
+  if(lang){
+    var wrap=document.createElement("span"); wrap.className="srpref";
+    wrap.innerHTML=
+      '<button type="button" id="srPrefBtn" aria-haspopup="true" aria-expanded="false" title="偏好設定 / Preferences" aria-label="偏好設定 / Preferences">'+
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'+
+      '</button>'+
+      '<div class="srpop" id="srPrefPop" hidden role="dialog">'+
+        '<div class="srph"><span data-zh>偏好設定</span><span data-en>Preferences</span></div>'+
+        '<div class="srprow"><label><input type="checkbox" id="srTipsCb"><span data-zh>提示文字</span><span data-en>Tooltips</span></label></div>'+
+      '</div>';
+    lang.insertAdjacentElement("beforebegin", wrap);
+    var btn=wrap.querySelector("#srPrefBtn"), pop=wrap.querySelector("#srPrefPop"), tipsCb=wrap.querySelector("#srTipsCb");
+    function setOpen(o){ pop.hidden=!o; btn.setAttribute("aria-expanded", o?"true":"false"); }
+    btn.addEventListener("click", function(e){ e.stopPropagation(); setOpen(pop.hidden); });
+    pop.addEventListener("click", function(e){ e.stopPropagation(); });
+    document.addEventListener("click", function(){ setOpen(false); });
+    document.addEventListener("keydown", function(e){ if(e.key==="Escape") setOpen(false); });
+    if(tipsCb) tipsCb.addEventListener("change", function(){ var show=tipsCb.checked; lsSet(show?"1":"0"); applyTips(show); });
+    var saved=lsGet(), show=(saved!=="0");
+    if(tipsCb) tipsCb.checked=show;
+    applyTips(show);
+  }
+
+  new MutationObserver(function(){ syncLang(); }).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  var _slRaf=0; new MutationObserver(function(){ if(_slRaf) return; _slRaf=requestAnimationFrame(function(){ _slRaf=0; syncLang(); }); }).observe(document.body,{subtree:true,attributes:true,attributeFilter:["data-tip","title","aria-label"]});   // 程式動態設定的雙語提示（如 拉高／還原）也依語言切開
+  new MutationObserver(function(){ syncLang(); }).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+  syncLang();
+})();
+</script>
+<script id="srMoreScript">
+/* 共用：頁首「⋯ 更多工具」選單（放在偏好設定齒輪與語言鈕之前）。新增工具只要在 ITEMS 加一筆。 */
+(function(){
+  var ITEMS=[
+    {href:"leave-one-out.html", zh:"揪出那個詞", en:"Leave-One-Out Term Test"},
+    {href:"syntax-checkup.html", zh:"檢索語法健檢", en:"Search Syntax Check-up"}
+  ];
+  var lang=document.getElementById("langBtn"); if(!lang||document.querySelector(".srmore")) return;
+  var css=document.createElement("style"); css.id="srMoreStyle";
+  css.textContent=
+    ".srmore{position:relative;display:inline-flex;align-items:center;flex:none}"+
+    ".srpref{margin-left:0 !important}"+
+    ".srmore.here>button,.srmore.here>button:hover,.srmore.here>button[aria-expanded=true]{border-color:#c0392b;color:#c0392b}"+
+    ".srmore>button{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:1px solid var(--sh-line,#C9D2CD);border-radius:50%;background:transparent;color:var(--sh-ink,#2b3a35);cursor:pointer;box-shadow:none}"+
+    ".srmore>button:hover,.srmore>button[aria-expanded=true]{border-color:var(--sh-green,#0f766e);color:var(--sh-green-d,#0f766e);background:transparent}"+
+    ".srmore svg{width:17px;height:17px}"+
+    ".srmenu{position:absolute;z-index:10000;top:calc(100% + 8px);right:0;min-width:180px;padding:6px;background:#fff;border:1px solid #D5DCE0;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.16);text-align:left}"+
+    ".srmenu[hidden]{display:none}"+
+    ".srmi{display:block;padding:8px 12px;border-radius:7px;font-size:13.5px;font-weight:600;color:#23302A;text-decoration:none;white-space:nowrap;line-height:1.5}"+
+    ".srmi:hover{background:#F1F4F2;color:var(--sh-green-d,#0f766e)}"+
+    ".srmi.active{color:var(--sh-green-d,#0f766e)}"+
+    ".srmi.active::before{content:\"\";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--sh-amber,#AE7430);margin-right:8px;vertical-align:2px}";
+  document.head.appendChild(css);
+  var here=(location.pathname.split("/").pop()||"index.html").toLowerCase();
+  var w=document.createElement("span"); w.className="srmore"+(ITEMS.some(function(it){ return it.href.toLowerCase()===here; })?" here":"");
+  w.innerHTML='<button type="button" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>'+
+    '<div class="srmenu" hidden role="menu">'+ITEMS.map(function(it){ var on=(it.href.toLowerCase()===here);
+      return '<a class="srmi'+(on?' active':'')+'" href="'+it.href+'"'+(on?' aria-current="page"':'')+' role="menuitem"><span data-zh>'+it.zh+'</span><span data-en>'+it.en+'</span></a>'; }).join("")+'</div>';
+  (document.querySelector(".srpref")||lang).insertAdjacentElement("beforebegin", w);
+  var btn=w.querySelector("button"), menu=w.querySelector(".srmenu");
+  function isEn(){ return document.body.classList.contains("en")||document.documentElement.getAttribute("lang")==="en"; }
+  function label(){ var t=isEn()?"More tools":"更多工具"; btn.setAttribute("aria-label",t); btn.setAttribute("data-tip-zh","更多工具"); btn.setAttribute("data-tip-en","More tools"); if(!document.body.classList.contains("notips")) btn.setAttribute("title",t); }
+  function setOpen(o){
+    menu.hidden=!o; btn.setAttribute("aria-expanded",o?"true":"false");
+    if(o){ menu.style.left=""; menu.style.right=""; if(menu.getBoundingClientRect().left<6){ menu.style.right="auto"; menu.style.left="0"; } }
+  }
+  btn.addEventListener("click",function(e){ e.stopPropagation(); setOpen(menu.hidden); });
+  menu.addEventListener("click",function(e){ e.stopPropagation(); });
+  document.addEventListener("click",function(){ setOpen(false); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") setOpen(false); });
+  label(); new MutationObserver(label).observe(document.body,{attributes:true,attributeFilter:["class"]});
+})();
+</script>
+</body>
+</html>

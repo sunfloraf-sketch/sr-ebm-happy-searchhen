@@ -92,7 +92,7 @@
   [data-en]{display:none}
   body.en [data-zh]{display:none} body.en [data-en]{display:revert}
   /* 全域 title 提示：比照 ⓘ（黑底白字），取代瀏覽器原生灰底提示 */
-  #gtip{position:fixed;z-index:9999;max-width:240px;white-space:normal;text-align:left;background:#1c2733;color:#fff;font-size:11.5px;font-weight:400;line-height:1.55;padding:8px 10px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none;opacity:0;transition:opacity .12s;display:none}
+  #gtip{position:fixed;z-index:20050;max-width:240px;white-space:normal;text-align:left;background:#1c2733;color:#fff;font-size:11.5px;font-weight:400;line-height:1.55;padding:8px 10px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none;opacity:0;transition:opacity .12s;display:none}
   #gtip.show{opacity:1}
   #gtip::after{content:"";position:absolute;left:var(--ax,50%);transform:translateX(-50%);border:6px solid transparent}
   #gtip.above::after{top:100%;border-top-color:#1c2733}
@@ -939,8 +939,12 @@ function pmLink(q,kind){
   if(!P||P.db!=="pubmed"||!q) return "";
   var t=kind==="u"?T("在 PubMed 開啟獨有文獻（由 API 取得 PMID，再 AND 測試詞以標亮；超過 "+UNIQ_MAX+" 篇改開兩步驟查法選單）","Open the unique records in PubMed (PMIDs fetched via the API, then AND the test term so it is highlighted; over "+UNIQ_MAX+", the two-step search menu opens instead)"):T("在 PubMed 開啟這一版的檢索結果","Open this version’s results in PubMed");
   var SVG='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>';
-  if(kind==="u") return '<a class="pmlink pmu" data-noauto href="#" data-q="'+esc(q)+'" title="'+t+'" aria-label="'+t+'">'+SVG;
-  if(("https://pubmed.ncbi.nlm.nih.gov/?term="+encodeURIComponent(q)).length>PM_URL_MAX) return "";   // 太長 PubMed 會 400：不給連結（仍可點數字複製）
+  var tooLong=("https://pubmed.ncbi.nlm.nih.gov/?term="+encodeURIComponent(q)).length>PM_URL_MAX;
+  // 獨有文獻：網址不超過上限就直接送出「完整 NOT 不加入時」正常檢索（PubMed 會標亮所有詞）；太長才改走 API 取 PMID
+  if(kind==="u"&&!tooLong) t=T("在 PubMed 開啟獨有文獻（完整檢索策略 NOT 測試詞不加入時）","Open the unique records in PubMed (full strategy NOT without the term)");
+  if(kind==="u"&&tooLong) t=T("檢索式太長無法直接開啟：改由 API 取得 PMID，再 AND 測試詞以標亮；超過 "+UNIQ_MAX+" 篇改開兩步驟查法選單","Too long to open directly: PMIDs are fetched via the API, then AND the test term for highlighting; over "+UNIQ_MAX+", the two-step search menu opens instead");
+  if(kind==="u"&&tooLong) return '<a class="pmlink pmu" data-noauto href="#" data-q="'+esc(q)+'" title="'+t+'" aria-label="'+t+'">'+SVG;
+  if(tooLong) return "";   // 太長 PubMed 會 400：不給連結（仍可點數字複製）
   return '<a class="pmlink" data-noauto href="https://pubmed.ncbi.nlm.nih.gov/?term='+encodeURIComponent(q)+'" target="_blank" rel="noopener" title="'+t+'" aria-label="'+t+'"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>';
 }
 // 獨有文獻：含 NOT 的檢索式太長，PubMed 網站會回 400。改由 API（POST，不受網址長度限制）先取 PMID，再以 PMID 清單開啟 PubMed
@@ -961,7 +965,7 @@ function twoStepMenu(anchor,r,note){
       // #1、#2 網址不太長時，加上 PubMed 查詢結果連結（#3 是檢索歷史組合，無法用網址開）
       // 三個連結都開在同一個具名分頁（srPubmed）：#1、#2 依序進入同一分頁的 PubMed 檢索歷史，#3 開 Advanced 頁組合
       var u=it[0]!=="3"?"https://pubmed.ncbi.nlm.nih.gov/?term="+encodeURIComponent(it[2]):"https://pubmed.ncbi.nlm.nih.gov/advanced/",
-          tt=it[0]!=="3"?T("在 PubMed 開啟查詢結果（與 #1、#2、#3 同一個分頁）","Open the results in PubMed (same tab for #1, #2 and #3)"):T("在同一個 PubMed 分頁開啟 Advanced，於檢索歷史組合 #1 NOT #2","Open PubMed Advanced in the same tab to combine #1 NOT #2 from the search history"),
+          tt=it[0]!=="3"?T("在 PubMed 開啟結果（同一分頁）","Open in PubMed (same tab)"):T("開 PubMed Advanced，在檢索歷史組合（同一分頁）","Open PubMed Advanced to combine in History (same tab)"),
           lk=(u.length<=PM_URL_MAX)?'<a class="tsmo" href="'+u+'" target="srPubmed" title="'+tt+'" aria-label="'+tt+'"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>':'<span class="tsmo tsmo0"></span>';
       return '<div class="tsmrow"><button type="button" class="tsmi" role="menuitem" data-k="'+it[0]+'" title="'+esc(it[2].length>300?it[2].slice(0,300)+"…":it[2])+'"><b>#'+it[0]+'</b><span class="tsml">'+esc(it[1])+'</span><span class="tsmc">'+T("複製","Copy")+'</span></button>'+lk+'</div>'; }).join("")
     +'<div class="tsmf">'+T("#3 的 #1、#2 請換成 PubMed 檢索歷史（Advanced）中的實際編號。","In #3, replace #1 and #2 with the actual numbers in PubMed’s search history (Advanced).")+'</div>';
