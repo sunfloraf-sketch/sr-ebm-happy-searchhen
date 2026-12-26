@@ -283,6 +283,8 @@
   input.cnt:focus{outline:none;border-color:var(--sh-green);background:#fff;cursor:text}
   input.cnt.empty{border:1px dashed #C9D0D5}
   input.cnt.auto{color:var(--ink)}
+  input.cnt.calc{border-style:solid;border-color:transparent}input.cnt.calc::placeholder{color:var(--ink);opacity:1}input.cnt.calc:hover{border-color:var(--line)}
+  .ucalc{display:block;font-size:11px;color:#8a949b;margin-top:1px}
   .cnt0{display:inline-block;padding:3px 7px;color:#a0a7ad}
   .cerr{color:#b42318;font-weight:800;margin-left:3px;cursor:help}
   .tblwrap{overflow-x:auto}
@@ -432,7 +434,7 @@
       </span></h2>
     <div id="concepts"></div>
     <button type="button" class="addc" onclick="addConcept('')"><span data-zh>＋ 新增概念</span><span data-en>+ Add concept</span></button>
-    <label class="twinopt" title="例：TITLE (a OR b) OR AUTHKEY (a OR b)。勾選後，同一個詞在各欄位一起拿掉，結果表合併為一列；括號內容須完全相同 / e.g. TITLE (a OR b) OR AUTHKEY (a OR b): when ticked, a term is removed from every field at once and shown as one row; the bracketed lists must be identical"><input type="checkbox" id="twinCb"><span data-zh>同一組詞套在不同欄位時（如 TITLE、AUTHKEY），同一個詞一起拿掉</span><span data-en>Same term list under several fields (e.g. TITLE, AUTHKEY): remove a term from all of them together</span></label>
+    <label class="twinopt" title="例：篇名 (a OR b) OR 作者關鍵字 (a OR b)。勾選後，同一個詞在各欄位一起拿掉，結果表合併為一列；括號內容須完全相同 / e.g. title (a OR b) OR author keywords (a OR b): when ticked, a term is removed from every field at once and shown as one row; the bracketed lists must be identical"><input type="checkbox" id="twinCb"><span data-zh>同一組詞用在多個欄位時（如篇名、作者關鍵字），合併為一列一起測</span><span data-en>Same term list used in several fields (e.g. title, author keywords): test together as one row</span></label>
     <div class="lobtns">
       <button class="gobtn" id="runBtn" onclick="runAll()"></button>
       <button class="gobtn ghost" id="stopBtn" onclick="stopFetch()" style="display:none"><span data-zh>停止</span><span data-en>Stop</span></button>
@@ -863,8 +865,8 @@ function renderParseInfo(){
     "Sub-group terms ("+P.nested+"): “without” removes the term from its OR list (if it is the only term on one side of an AND/NEAR, the whole sub-group goes)."));
   if(P.mixed) h.push('<span class="bad">'+T("同一行同時有 OR 與 AND／NOT 而沒有括號：各資料庫運算順序不同，建議加括號或改成一行一個詞。","OR is mixed with AND/NOT on one line without brackets; databases differ in precedence, so add brackets or put one term per line.")+'</span>');
   if(P.twinLabels.length) h.push(P.twinOn
-    ? T("同一組詞套在不同欄位（"+P.twinLabels.join("；")+"）：同一個詞在各欄位一起拿掉，合併為一列。","Same term list under several fields ("+P.twinLabels.join("; ")+"): each term is removed from all of them together, one row per term.")
-    : '<span class="bad">'+T("偵測到同一組詞套在不同欄位（"+P.twinLabels.join("；")+"）：目前各欄位分開測，拿掉一邊時另一邊仍會找到，獨有貢獻會偏低。可勾選上方「同一個詞一起拿掉」。","Same term list under several fields ("+P.twinLabels.join("; ")+"): fields are tested separately, so the other field still finds the records and unique counts run low. Tick “remove together” above.")+'</span>');
+    ? T("同一組詞用在多個欄位（"+P.twinLabels.join("；")+"）：同一個詞在各欄位一起拿掉，合併為一列。","Same term list under several fields ("+P.twinLabels.join("; ")+"): each term is removed from all of them together, one row per term.")
+    : '<span class="bad">'+T("偵測到同一組詞用在多個欄位（"+P.twinLabels.join("；")+"）：目前各欄位分開測，拿掉一邊時另一邊仍會找到，獨有貢獻會偏低。可勾選上方「合併為一列一起測」。","Same term list under several fields ("+P.twinLabels.join("; ")+"): fields are tested separately, so the other field still finds the records and unique counts run low. Tick “test together as one row” above.")+'</span>');
   if(P.wraps.length) h.push(T("偵測到外層欄位 ","Outer field wrapper detected: ")+"<code>"+P.wraps.join("</code>、<code>")+"</code>"+T("，每一版都會保留",", kept in every version"));
   if(!P.rows.length) h.push('<span class="bad">'+T("沒有可測試的詞：每個概念內請用 OR 連接，或一行一個詞。","Nothing to test: within a concept, separate terms with OR or put one per line.")
     +((P.db==="pubmed"&&P.concepts.some(function(c){ return /\sor\s/.test(pr(c.root)); }))?T("PubMed 只認大寫 OR。"," PubMed only recognises uppercase OR."):"")+'</span>');
@@ -955,7 +957,7 @@ function bindRows(){
     tr.addEventListener("click",function(e){
       if(e.target.closest("a.pmlink")) return;   // 點 PubMed 連結：只開新分頁，不複製、不選列
       var ut=e.target.closest("td.u");
-      if(ut){ var row=P.rows.filter(function(r){ return r.aid===a; })[0];
+      if(ut&&!e.target.closest("input")){ var row=P.rows.filter(function(r){ return r.aid===a; })[0];
         if(row){ if(P.db==="pubmed") twoStepMenu(ut,row,"");
           else copyText(row.qUnique,null,function(){ toast(ut,T("已複製獨有文獻檢索式","Unique-records string copied")); }); } }
       if(e.target.closest("input")){ SELA=a; } else SELA=(SELA===a?null:a);
@@ -1072,8 +1074,9 @@ function cntCell(q){
 function rowData(){
   var tot=cval(P.qTotal);
   return P.rows.map(function(r){
-    var a=null, w=cval(r.qWithout);
-    return {r:r,a:a,w:w,u:(hasN(tot)&&hasN(w))?tot-w:null};
+    var a=null, w=cval(r.qWithout), calc=(hasN(tot)&&hasN(w))?tot-w:null;
+    var um=isAuto(P.db)?null:counts[r.qUnique];   // 手動模式：可直接填入獨有篇數（查「完整 NOT 不加入時」所得），優先於相減結果
+    return {r:r,a:a,w:w,u:hasN(um)?um:calc,uMan:hasN(um),uCalc:calc};
   });
 }
 function tagsHtml(x,maxU,isTop){
@@ -1085,7 +1088,18 @@ function tagsHtml(x,maxU,isTop){
   if(m.warn) t+='<br><span class="tag wn" style="margin-left:0">'+esc(m.warn)+'</span>';
   return t;
 }
+function uInput(x){
+  var q=x.r.qUnique, c=x.uCalc;
+  var tip=T("點一下複製獨有文獻檢索式（完整檢索策略 NOT 測試詞不加入時）；查完可直接填入獨有篇數。未填時顯示總數相減的結果","Click to copy the unique-records string (full strategy NOT without the term); you can type the unique count. If empty, the subtraction result is shown");
+  return '<input type="text" inputmode="numeric" class="cnt ucnt'+(x.uMan?'':(hasN(c)?' calc':' empty'))+'" data-q="'+esc(q)+'" data-noauto value="'+(x.uMan?fmt(x.u):'')+'" placeholder="'+(!x.uMan&&hasN(c)?fmt(c):T("填入","enter"))+'" title="'+tip+'">'
+    +((x.uMan&&hasN(c)&&c!==x.u)?'<span class="ucalc">'+T("相減為 ","by subtraction: ")+fmt(c)+'</span>':'');
+}
 function uHtml(x,maxU,tot){
+  if(!isAuto(P.db)){   // 手動模式：獨有貢獻也可填入
+    var pc=(hasN(x.u)&&hasN(tot)&&tot>0)?Math.round(x.u/tot*1000)/10:null;
+    return uInput(x)+(pc!=null?'<span class="upct">'+pc+'%</span>':'')
+      +'<div class="ubar"><i style="width:'+(maxU>0&&hasN(x.u)&&x.u>0?Math.max(2,x.u/maxU*100):0)+'%"></i></div>';
+  }
   if(!hasN(x.u)) return '<span class="pend">—</span>';
   var pct=(hasN(tot)&&tot>0)?Math.round(x.u/tot*1000)/10:null;
   return '<span class="'+(x.u<0?'neg':'')+'">'+fmt(x.u)+'</span>'+(pct!=null?'<span class="upct">'+pct+'%</span>':'')+(x.u>0&&x.r&&x.r.qUnique?pmLink(x.r.qUnique,"u"):'')
@@ -1145,7 +1159,9 @@ function refreshInPlace(){
   Array.prototype.forEach.call(document.querySelectorAll("table.loo tbody tr"),function(tr){
     var x=byI[tr.getAttribute("data-i")]; if(!x) return;
     tr.querySelector(".tags").innerHTML=tagsHtml(x,st.maxU,x.r.i===st.topI);
-    tr.querySelector("td.u").innerHTML=uHtml(x,st.maxU,tot);
+    var tu=tr.querySelector("td.u"), ae=document.activeElement;
+    if(ae&&tu.contains(ae)) return;   // 正在填這一格：不重畫，避免游標跳走
+    tu.innerHTML=uHtml(x,st.maxU,tot); bindCnt(tu);
   });
   var nd=document.getElementById("nDone"); if(nd) nd.textContent=st.done;
 }
@@ -1216,6 +1232,7 @@ function runAll(){
   // 換了輸入：只保留仍在使用的檢索式筆數
   var inUse={}, all=allQs();
   all.forEach(function(q){ inUse[q]=1; });
+  P.rows.forEach(function(r){ if(r.qUnique) inUse[r.qUnique]=1; });   // 手動填入的獨有篇數也保留
   Object.keys(counts).forEach(function(q){ if(!inUse[q]) delete counts[q]; });
   document.getElementById("resPanel").style.display="";
   SORT={k:"i",d:1}; SELA=null; HOVA=null;
@@ -1350,7 +1367,7 @@ function saveProject(){
   if(!texts.some(function(t){ return t.trim(); })){ alert(T("目前沒有可儲存的內容。","Nothing to save yet.")); return; }
   var c={}, m={};
   if(P&&P.rows&&P.rows.length){
-    var qs=allQs();
+    var qs=allQs().concat(P.rows.map(function(r){ return r.qUnique; }));
     qs.forEach(function(q){ if(counts[q]!=null) c[q]=counts[q]; if(meta[q]&&(meta[q].warn||meta[q].auto)) m[q]={warn:meta[q].warn||"",auto:!!meta[q].auto}; });
   }
   var payload={_type:"sr-loo-project", ver:"1", savedAt:new Date().toISOString(), lang:(isEn()?"en":"zh"),
