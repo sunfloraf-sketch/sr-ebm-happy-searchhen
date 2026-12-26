@@ -218,6 +218,7 @@
   .keylink{color:var(--sh-green-d,#1F4538);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
   .modenote.warnred{color:#c0392b}
   .modenote{font-size:12.5px;color:var(--mut);margin-top:8px}
+  .twinopt{display:flex;align-items:flex-start;gap:7px;margin:12px 0 0;font-size:13px;color:#2F4A3F;cursor:pointer;line-height:1.5}.twinopt input{margin:3px 0 0;flex:none}
   .parseinfo{margin:12px 0 0;padding:2px 0 2px 12px;border-left:3px solid var(--sh-green);font-size:12.5px;color:#2F4A3F;line-height:1.7}
   .parseinfo code{font-family:"SF Mono",Consolas,monospace;font-size:12px}
   .parseinfo .bad{color:#b42318;font-weight:600}
@@ -431,6 +432,7 @@
       </span></h2>
     <div id="concepts"></div>
     <button type="button" class="addc" onclick="addConcept('')"><span data-zh>＋ 新增概念</span><span data-en>+ Add concept</span></button>
+    <label class="twinopt" title="例：TITLE (a OR b) OR AUTHKEY (a OR b)。勾選後，同一個詞在各欄位一起拿掉，結果表合併為一列；括號內容須完全相同 / e.g. TITLE (a OR b) OR AUTHKEY (a OR b): when ticked, a term is removed from every field at once and shown as one row; the bracketed lists must be identical"><input type="checkbox" id="twinCb"><span data-zh>同一組詞套在不同欄位時（如 TITLE、AUTHKEY），同一個詞一起拿掉</span><span data-en>Same term list under several fields (e.g. TITLE, AUTHKEY): remove a term from all of them together</span></label>
     <div class="lobtns">
       <button class="gobtn" id="runBtn" onclick="runAll()"></button>
       <button class="gobtn ghost" id="stopBtn" onclick="stopFetch()" style="display:none"><span data-zh>停止</span><span data-en>Stop</span></button>
@@ -693,7 +695,7 @@ function clone(n,ch){ var o={}; for(var k in n) o[k]=n[k]; for(var k2 in ch) o[k
 // 測試詞不加入時：從它所在的 OR 清單移除；若它是 AND／NEAR 的唯一一邊，整個組合一起移除；若在 NOT 右邊，只移除那段 NOT
 function rm(n,a){
   if(!n) return null;
-  if(n.type==="a") return n===a?null:n;
+  if(n.type==="a") return (a&&a.has?a.has(n):n===a)?null:n;   // a 可為單一詞或詞的 Set（不同欄位的同一個詞一起拿掉）
   if(n.type==="g"){ var i=rm(n.inner,a); return i?clone(n,{inner:i}):null; }
   if(n.type==="or"){ var it=n.items.map(function(x){ return rm(x,a); }).filter(Boolean); return !it.length?null:(it.length===1?it[0]:{type:"or",items:it}); }
   var r=n.items.map(function(x){ return rm(x,a); });
@@ -719,6 +721,27 @@ function topItems(root){
   return r.type==="or"?r.items:[r];
 }
 function normTerm(t){ return t.toLowerCase().replace(/["\s]+/g," ").trim(); }
+
+// 同一組詞套在不同欄位：同一個 OR 清單裡，有外層欄位（pre/suf）且括號內容完全相同的群組。回傳 follower 詞 → 第一份的同位置詞
+function findTwins(root){
+  var lead=new Map(), labels=[];
+  (function walk(n){
+    if(!n||n.type==="a") return;
+    if(n.type==="g"){ walk(n.inner); return; }
+    if(n.type==="or"){
+      var byIn={};
+      n.items.forEach(function(x){ if(x.type==="g"&&(x.pre||x.suf)){ var k=pr(x.inner); (byIn[k]=byIn[k]||[]).push(x); } });
+      Object.keys(byIn).forEach(function(k){
+        var gs=byIn[k]; if(gs.length<2) return;
+        var first=atomsOf(gs[0].inner);
+        gs.slice(1).forEach(function(g){ atomsOf(g.inner).forEach(function(a,j){ if(first[j]) lead.set(a,first[j]); }); });
+        labels.push(gs.map(function(g){ return (g.pre+g.suf).trim()||"( )"; }).join(T("、",", ")));
+      });
+    }
+    n.items.forEach(walk);
+  })(root);
+  return {lead:lead, labels:labels};
+}
 
 /* ---------- 組檢索式 ---------- */
 var P=null;   // 目前的解析結果
@@ -754,7 +777,8 @@ function curDb(){ return document.getElementById("db").value; }
 function conceptTexts(){ return Array.prototype.map.call(document.querySelectorAll("#concepts textarea"),function(t){ return t.value; }); }
 function analyse(){
   var db=curDb(), texts=conceptTexts();
-  P={db:db, concepts:[], mixed:false, wraps:[], issues:balanceIssues(texts.join("\n")), rows:[], skipped:[], nested:0};
+  var twinOn=!!(document.getElementById("twinCb")||{}).checked;
+  P={db:db, concepts:[], mixed:false, twinOn:twinOn, twinLabels:[], wraps:[], issues:balanceIssues(texts.join("\n")), rows:[], skipped:[], nested:0};
   texts.forEach(function(t,k){
     if(!t.trim()) return;
     var pq=parseQuery(t,db); if(!pq.root) return;
@@ -773,12 +797,18 @@ function analyse(){
       else if(n.type==="or"){ var my=++nid; n.items.forEach(function(x){ walk(x,my); }); }
       else n.items.forEach(function(x){ walk(x,++nid); });   // AND／NEAR 的每一邊各自獨立
     })(c.root,++nid);
+    var tw=findTwins(c.root), fol=new Map();   // 第一份的詞 → 其他欄位的同位置詞
+    P.twinLabels=P.twinLabels.concat(tw.labels);
+    if(twinOn) tw.lead.forEach(function(l,f){ if(!fol.has(l)) fol.set(l,[]); fol.get(l).push(f); });
     atomsOf(c.root).forEach(function(a,ai){
+      if(twinOn&&tw.lead.has(a)){ a.__id=tw.lead.get(a).__id; return; }   // 其他欄位的同一個詞：併入第一份那一列（標亮也一起）
       a.__id=ci+"-"+ai;
-      var w=rm(c.root,a);
+      var tgt=fol.has(a)?new Set([a].concat(fol.get(a))):a;
+      var w=rm(c.root,tgt);
       if(!w){ P.skipped.push(c.no); return; }   // 概念只剩這個詞，不加入就沒有這個概念了：不測
       var ctx="";
       for(var k=0;k<tops.length;k++) if(hasAtom(tops[k],a)){ if(tops[k]!==a){ ctx=pr(tops[k]); P.nested++; } break; }
+      if(fol.has(a)) ctx=T("各欄位一起拿掉：","Removed from every field: ")+tops.filter(function(t){ return t.type==="g"&&(t.pre||t.suf)&&atomsOf(t).some(function(x){ return x===a||fol.get(a).indexOf(x)>=0; }); }).map(function(t){ return (t.pre+t.suf).trim(); }).join(T("、",", "))+(ctx?"｜"+ctx:"");
       P.rows.push({i:P.rows.length, ci:ci, cno:c.no, term:a.text, aid:a.__id, key:normTerm(a.text), lid:listId.get(a), ctx:ctx, qAlone:buildQ(ci,keep(c.root,a)), qWithout:buildQ(ci,w), qUnique:notQ(P.qTotal,buildQ(ci,w))});
     });
   });
@@ -832,6 +862,9 @@ function renderParseInfo(){
   if(P.nested) h.push(T("子群組內的詞（"+P.nested+" 個）：測試詞不加入時＝從它所在的 OR 移除；若它是 AND／NEAR 一邊唯一的詞，整組一起移除。",
     "Sub-group terms ("+P.nested+"): “without” removes the term from its OR list (if it is the only term on one side of an AND/NEAR, the whole sub-group goes)."));
   if(P.mixed) h.push('<span class="bad">'+T("同一行同時有 OR 與 AND／NOT 而沒有括號：各資料庫運算順序不同，建議加括號或改成一行一個詞。","OR is mixed with AND/NOT on one line without brackets; databases differ in precedence, so add brackets or put one term per line.")+'</span>');
+  if(P.twinLabels.length) h.push(P.twinOn
+    ? T("同一組詞套在不同欄位（"+P.twinLabels.join("；")+"）：同一個詞在各欄位一起拿掉，合併為一列。","Same term list under several fields ("+P.twinLabels.join("; ")+"): each term is removed from all of them together, one row per term.")
+    : '<span class="bad">'+T("偵測到同一組詞套在不同欄位（"+P.twinLabels.join("；")+"）：目前各欄位分開測，拿掉一邊時另一邊仍會找到，獨有貢獻會偏低。可勾選上方「同一個詞一起拿掉」。","Same term list under several fields ("+P.twinLabels.join("; ")+"): fields are tested separately, so the other field still finds the records and unique counts run low. Tick “remove together” above.")+'</span>');
   if(P.wraps.length) h.push(T("偵測到外層欄位 ","Outer field wrapper detected: ")+"<code>"+P.wraps.join("</code>、<code>")+"</code>"+T("，每一版都會保留",", kept in every version"));
   if(!P.rows.length) h.push('<span class="bad">'+T("沒有可測試的詞：每個概念內請用 OR 連接，或一行一個詞。","Nothing to test: within a concept, separate terms with OR or put one per line.")
     +((P.db==="pubmed"&&P.concepts.some(function(c){ return /\sor\s/.test(pr(c.root)); }))?T("PubMed 只認大寫 OR。"," PubMed only recognises uppercase OR."):"")+'</span>');
@@ -1390,10 +1423,11 @@ function dbSwitchAsk(from,to,done){
             "Switching databases <b>does not convert the search syntax</b>: field tags (e.g. PubMed’s [ti], [mh]), truncation and proximity differ between databases, so the current strings may fail or return nothing.")+'</p>'
     +'<p class="dbswn">'+T('需要轉換語法，可先用 <a href="syntax-converter.html" target="_blank" rel="noopener">資料庫檢索語法轉換器 ↗</a>，再貼回概念框。','To convert the syntax, use the <a href="syntax-converter.html" target="_blank" rel="noopener">Syntax Converter ↗</a> and paste the result back.')+'</p>'
     +'<div class="dbswb"><button type="button" class="gobtn" data-a="clear">'+T("清空輸入，切換到 ","Clear input and switch to ")+esc(DB_LABEL[to])+'</button>'
+    +'<button type="button" class="gobtn" data-a="move">'+T("保留輸入，切換到 ","Keep input and switch to ")+esc(DB_LABEL[to])+'</button>'
     +'<button type="button" class="gobtn ghost" data-a="keep">'+T("維持 ","Keep ")+esc(DB_LABEL[from])+T("（不切換）"," (don’t switch)")+'</button></div></div>';
   function close(ok){ m.remove(); document.removeEventListener("keydown",onKey,true); done(ok); }
   function onKey(e){ if(e.key==="Escape"){ e.preventDefault(); close(false); } }
-  m.addEventListener("click",function(e){ var b=e.target.closest("button[data-a]"); if(b) close(b.getAttribute("data-a")==="clear"); else if(e.target===m) close(false); });
+  m.addEventListener("click",function(e){ var b=e.target.closest("button[data-a]"); if(b){ var a=b.getAttribute("data-a"); close(a==="keep"?false:a); } else if(e.target===m) close(false); });
   document.addEventListener("keydown",onKey,true);
   document.body.appendChild(m);
   m.querySelector('button[data-a="keep"]').focus();
@@ -1403,11 +1437,15 @@ document.getElementById("db").addEventListener("change",function(){
   if(lastDb && nd!==lastDb && conceptTexts().some(function(t){ return String(t||"").trim(); })){
     var from=lastDb; sel.value=from;   // 先維持原資料庫，等使用者決定
     dbSwitchAsk(from,nd,function(ok){
-      if(ok){ sel.value=nd; clearAll(); syncMode(); saveDraft(); srCount("loo-db-switch-clear","揪出那個詞-切換資料庫清空"); }
+      if(ok==="clear"){ sel.value=nd; clearAll(); syncMode(); saveDraft(); srCount("loo-db-switch-clear","揪出那個詞-切換資料庫清空"); }
+      else if(ok==="move"){ sel.value=nd; applyDb(nd); srCount("loo-db-switch-keep","揪出那個詞-切換資料庫保留輸入"); }   // 保留概念框內容，直接帶到新資料庫（語法不轉換）
       sel.focus();
     });
     return;
   }
+  applyDb(nd); });
+document.getElementById("twinCb").addEventListener("change",function(){ if(conceptTexts().some(function(t){ return String(t||"").trim(); })&&document.getElementById("resPanel").style.display!=="none") runAll(); });
+function applyDb(nd){
   if(lastDb && nd!==lastDb){
     cancelFetch();
     DB_STORE[lastDb]={c:counts,m:meta};
@@ -1415,7 +1453,7 @@ document.getElementById("db").addEventListener("change",function(){
     DONE_N=null;
   }
   lastDb=nd;
-  syncMode(); saveDraft(); if(P&&document.getElementById("resPanel").style.display!=="none"){ runAll(); } });
+  syncMode(); saveDraft(); if(P&&document.getElementById("resPanel").style.display!=="none"){ runAll(); } }
 
 window.toggleLang=function(){
   var b=document.body; b.classList.toggle("en");
