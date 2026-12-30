@@ -5605,7 +5605,7 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
       if(r.ft){ RENDER_OPTS.capture=[]; try{ scopeFreetext(r.ft, (TARGET_BY_ID[startDB]&&TARGET_BY_ID[startDB].engine)||startDB, "wos", lv, []); ast=RENDER_OPTS.capture[0]||null; }catch(_e){} finally{ RENDER_OPTS.capture=null; } }
       var q={s2:_freePlain(ast,"s2"), oa:_freePlain(ast,"oa").replace(/,/g," "), eric:_freePlain(ast,"eric")};
       if(q.eric){ var e=q.eric; q.eric = lv==="L0"? e : lv==="L3" ? "title:("+e+")" : lv==="L2" ? "title:("+e+") OR description:("+e+")" : "title:("+e+") OR description:("+e+") OR subject:("+e+")"; }
-      var ct=(r.cv&&r.cv.eric)?cvTerms(r.cv.eric):[]; if(ct.length){ var sj=ct.map(function(t){ return 'subject:"'+String(t).replace(/"/g,"")+'"'; }).join(" OR "); q.eric=q.eric?(q.eric+" OR "+sj):sj; }
+      var ct=(r.cv&&r.cv.eric)?cvTerms(r.cv.eric):((r.cvx&&r.cvx.eric)?cvxTerms(r.cvx.eric):[]);   /* _ericDesc：醫學版 ERIC 控制詞彙在 r.cvx */ if(ct.length){ var sj=ct.map(function(t){ return 'subject:"'+String(t).replace(/"/g,"")+'"'; }).join(" OR "); q.eric=q.eric?(q.eric+" OR "+sj):sj; }
       if(!q.s2&&!q.oa&&!q.eric) q=null;
       return (cache[key]=q);
     }
@@ -5912,7 +5912,7 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
           _er=_appendFilter(_er, FILTER_SEL, tid); _er=appendPubDate(_er, tg.engine, PUBDATE, _A, [], tg.label); _er=appendEntryDate(_er, tg.engine, tid, ENTRYDATE, _A, [], tg.label);
           window._srEngRows[tg.engine]={rows:_er.map(function(x){ return {n:x.n, text:x.text}; }), refs:(b.conceptRefs||[]).slice(), start:b.lastNum, flat:false}; }catch(_e){} }
       if(tid==="eric" && window.SR_ERIC_FREE){   /* ERIC 選 eric.ed.gov（免費）：改用 title:／description:／subject: 單一串（同估算卡 ERIC 欄） */
-        try{ var _fe=_freeBuild(rows, startDB, level), _fl=_fe.lines[_fe.lines.length-1]; allRows=[{n:null, text:(_fl&&_fl.q.eric)||""}]; }catch(_e){}
+        try{ var _fe=_freeBuild(rows, startDB, level), _fl=_fe.lines[_fe.lines.length-1]; allRows=[{n:null, text:String((_fl&&_fl.q.eric)||"").replace(/\bsubject:"/g,'descriptor:"')}];   /* _ericDesc：eric.ed.gov 控制詞彙用 descriptor:"…" */ }catch(_e){}
         if(nm && nm.firstChild && nm.firstChild.nodeType===3) nm.firstChild.nodeValue="ERIC (eric.ed.gov)";
         b.reminders.push(isEn()?"ERIC (eric.ed.gov): converted to one line with title:/description:/subject: (by field level); proximity becomes AND; set publication date and other limits on the eric.ed.gov results page.":"ERIC（eric.ed.gov）：已轉成單一串（依欄位完整度用 title:／description:／subject:），鄰近字改為 AND；出版日期等限制請在 eric.ed.gov 結果頁設定。");
       }
@@ -8686,6 +8686,15 @@ a.tcmn{color:#2F6E5F;text-decoration:none;cursor:pointer}a.tcmn:hover{text-decor
   new MutationObserver(lint).observe(document.body,{attributes:true,attributeFilter:["class"]});
   setTimeout(lint,0);
 })();
+</script>
+<script id="ericDescScript">/* _ericDesc：ERIC 選 eric.ed.gov（免費）時，ERIC 控制詞彙欄不顯示 DE "詞" 提示（Flora 12-30） */
+(function(){ function ap(){ var fr=!!window.SR_ERIC_FREE; document.querySelectorAll("td.cvcol-eric textarea").forEach(function(t){
+  if(fr){ if(/^DE\s/.test(t.placeholder||"")){ t.dataset.ericPh=t.placeholder; t.placeholder=""; } }
+  else if(t.dataset.ericPh!=null){ t.placeholder=document.body.classList.contains("en")?t.dataset.ericPh.replace("詞","term"):t.dataset.ericPh.replace("term","詞"); delete t.dataset.ericPh; } }); }
+ document.addEventListener("change",function(e){ if(e.target&&e.target.classList&&e.target.classList.contains("ericplat")) setTimeout(ap,0); },true);
+ var tb=document.getElementById("picoBody"); if(tb) new MutationObserver(function(){ ap(); }).observe(tb,{childList:true});
+ new MutationObserver(function(){ setTimeout(ap,0); }).observe(document.body,{attributes:true,attributeFilter:["class"]});
+ setTimeout(ap,0); setTimeout(ap,800); })();
 </script>
 </body>
 </html>

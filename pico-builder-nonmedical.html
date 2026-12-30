@@ -4318,7 +4318,7 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
           _er=_appendFilter(_er, FILTER_SEL, tid); _er=appendPubDate(_er, tg.engine, PUBDATE, _A, [], tg.label); _er=appendEntryDate(_er, tg.engine, tid, ENTRYDATE, _A, [], tg.label);
           window._srEngRows[tg.engine]={rows:_er.map(function(x){ return {n:x.n, text:x.text}; }), refs:(b.conceptRefs||[]).slice(), start:b.lastNum, flat:false}; }catch(_e){} }
       if(tid==="eric" && window.SR_ERIC_FREE){   /* ERIC 選 eric.ed.gov（免費）：改用 title:／description:／subject: 單一串（同估算卡 ERIC 欄） */
-        try{ var _fe=_freeBuild(rows, startDB, level), _fl=_fe.lines[_fe.lines.length-1]; allRows=[{n:null, text:(_fl&&_fl.q.eric)||""}]; }catch(_e){}
+        try{ var _fe=_freeBuild(rows, startDB, level), _fl=_fe.lines[_fe.lines.length-1]; allRows=[{n:null, text:String((_fl&&_fl.q.eric)||"").replace(/\bsubject:"/g,'descriptor:"')}];   /* _ericDesc：eric.ed.gov 控制詞彙用 descriptor:"…" */ }catch(_e){}
         if(nm && nm.firstChild && nm.firstChild.nodeType===3) nm.firstChild.nodeValue="ERIC (eric.ed.gov)";
         b.reminders.push(isEn()?"ERIC (eric.ed.gov): converted to one line with title:/description:/subject: (by field level); proximity becomes AND; set publication date and other limits on the eric.ed.gov results page.":"ERIC（eric.ed.gov）：已轉成單一串（依欄位完整度用 title:／description:／subject:），鄰近字改為 AND；出版日期等限制請在 eric.ed.gov 結果頁設定。");
       }
