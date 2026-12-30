@@ -4005,7 +4005,7 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
       case "prox": { var a=sub(node.a), b=sub(node.b); if(!a||!b) return a||b; return fl==="s2"?(a+" + "+b):(a+" AND "+b); }   /* 鄰近字 → AND（估算偏寬） */
       case "term": { var v=String(node.value||"").replace(/["“”]/g,"").replace(/[?#$]/g,"*").replace(//g," ").trim(); if(!v) return "";
         if(fl==="oa") v=v.replace(/\*/g,"");   /* OpenAlex 不支援切截（已做詞幹處理） */
-        if(node.phrase||/\s/.test(v)) return '"'+v.replace(/\*/g,"")+'"';
+        if(node.phrase||/\s/.test(v)) return '"'+(fl==="eric"?v:v.replace(/\*/g,""))+'"';   /* _ericVar：ERIC 片語保留 *，eric.ed.gov 卡依勾選字形展開 */
         return v; }
       case "raw": return String(node.value||"").replace(/[\[\]{}"]/g," ").replace(/\s+/g," ").trim();
       default: return "";   /* MeSH 等控制詞彙略過 */
@@ -4019,7 +4019,7 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
       var ast=null;
       if(r.ft){ RENDER_OPTS.capture=[]; try{ scopeFreetext(r.ft, (TARGET_BY_ID[startDB]&&TARGET_BY_ID[startDB].engine)||startDB, "wos", lv, []); ast=RENDER_OPTS.capture[0]||null; }catch(_e){} finally{ RENDER_OPTS.capture=null; } }
       var q={s2:_freePlain(ast,"s2"), oa:_freePlain(ast,"oa").replace(/,/g," "), eric:_freePlain(ast,"eric")};
-      if(q.eric){ var e=q.eric; q.eric = lv==="L0"? e : lv==="L3" ? "title:("+e+")" : lv==="L2" ? "title:("+e+") OR description:("+e+")" : "title:("+e+") OR description:("+e+") OR subject:("+e+")"; }
+      if(q.eric){ var e=q.eric; q.eric = lv==="L0"? e : lv==="L3" ? "title:("+e+")" : lv==="L2" ? "title:("+e+")" : "title:("+e+") OR description:("+e+")"; }   /* _ericLv：完整＝title＋abstract（API 為 description）、平衡／精準＝title */
       var ct=(r.cv&&r.cv.eric)?cvTerms(r.cv.eric):[]; if(ct.length){ var sj=ct.map(function(t){ return 'subject:"'+String(t).replace(/"/g,"")+'"'; }).join(" OR "); q.eric=q.eric?(q.eric+" OR "+sj):sj; }
       if(!q.s2&&!q.oa&&!q.eric) q=null;
       return (cache[key]=q);
@@ -4318,9 +4318,9 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
           _er=_appendFilter(_er, FILTER_SEL, tid); _er=appendPubDate(_er, tg.engine, PUBDATE, _A, [], tg.label); _er=appendEntryDate(_er, tg.engine, tid, ENTRYDATE, _A, [], tg.label);
           window._srEngRows[tg.engine]={rows:_er.map(function(x){ return {n:x.n, text:x.text}; }), refs:(b.conceptRefs||[]).slice(), start:b.lastNum, flat:false}; }catch(_e){} }
       if(tid==="eric" && window.SR_ERIC_FREE){   /* ERIC 選 eric.ed.gov（免費）：改用 title:／description:／subject: 單一串（同估算卡 ERIC 欄） */
-        try{ var _fe=_freeBuild(rows, startDB, level), _fl=_fe.lines[_fe.lines.length-1]; allRows=[{n:null, text:String((_fl&&_fl.q.eric)||"").replace(/\bsubject:"/g,'descriptor:"')}];   /* _ericDesc：eric.ed.gov 控制詞彙用 descriptor:"…" */ }catch(_e){}
+        try{ var _fe=_freeBuild(rows, startDB, level), _fl=_fe.lines[_fe.lines.length-1]; allRows=[{n:null, text:(window._ericWeb?window._ericWeb(String((_fl&&_fl.q.eric)||"")):String((_fl&&_fl.q.eric)||"").replace(/\bsubject:"/g,'descriptor:"'))}];   /* _ericDesc：eric.ed.gov 控制詞彙用 descriptor:"…" */ }catch(_e){}
         if(nm && nm.firstChild && nm.firstChild.nodeType===3) nm.firstChild.nodeValue="ERIC (eric.ed.gov)";
-        b.reminders.push(isEn()?"ERIC (eric.ed.gov): converted to one line with title:/description:/subject: (by field level); proximity becomes AND; set publication date and other limits on the eric.ed.gov results page.":"ERIC（eric.ed.gov）：已轉成單一串（依欄位完整度用 title:／description:／subject:），鄰近字改為 AND；出版日期等限制請在 eric.ed.gov 結果頁設定。");
+        b.reminders.push(isEn()?"ERIC (eric.ed.gov): converted to one line (title:/abstract: by field level; descriptor: for ERIC descriptors); proximity becomes AND; set publication date and other limits on the eric.ed.gov results page.":"ERIC（eric.ed.gov）：已轉成單一串（依欄位完整度用 title:／abstract:，ERIC 控制詞彙用 descriptor:），鄰近字改為 AND；出版日期等限制請在 eric.ed.gov 結果頁設定。");
       }
       var vfMiss=_designMiss(FILTER_SEL, tid);   // 尚未整理此資料庫語法的設計 → 標示「請自行確認 Filters」
       exportData.push({tid:tid, label:tgLabel(tg), engine:tg.engine, vocab:tg.vocab, isStart:(tid===startDB), rows:allRows, verify:vfMiss});
@@ -4406,6 +4406,23 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
           _apH.appendChild(avp);
         }
       }
+      if(tid==="eric" && window.SR_ERIC_FREE){   /* _ericVar：eric.ed.gov 不支援切截 * → 勾選字尾字形（比照華藝，Flora 12-30） */
+        var _eroots=[]; rows.forEach(function(r){ String(r.ft||r.before||"").replace(/[A-Za-z][A-Za-z\-']*(?=[*?#$])/g, function(t){ t=t.toLowerCase(); if(_eroots.indexOf(t)<0) _eroots.push(t); return t; }); });
+        if(_eroots.length){ var _EV=window._ericVars||(window._ericVars={}); if(!card._apHold) card._apHold=document.createElement("div");
+          var evp=document.createElement("div"); evp.className="pmvar";
+          var ehd=document.createElement("div"); ehd.className="pmvarhd"; ehd.textContent=isEn()?"eric.ed.gov has no truncation (*): tick the word forms to search; unticked truncated terms are left out. Singular/plural is handled automatically by ERIC.":"eric.ed.gov 不支援切截 *：請勾選要納入的字形，未勾選的切截詞不加入。單複數系統會自動處理（不必另勾複數）。"; evp.appendChild(ehd);
+          if(typeof _srVarCpBar==="function"){ var _srcs=[]; if(typeof PM_VARS_LAST!=="undefined") _srcs.push({lb:"PubMed", get:function(){ return PM_VARS_LAST; }}); if(typeof AIRITI_VARS!=="undefined") _srcs.push({lb:isEn()?"Airiti":"華藝", get:function(){ return AIRITI_VARS; }}); if(typeof CNKI_VARS!=="undefined") _srcs.push({lb:"CNKI", get:function(){ return CNKI_VARS; }}); if(_srcs.length) evp.appendChild(_srVarCpBar(_srcs, function(src){ var n=_srVarCopy(_EV, src, _eroots); if(n) $("#genBtn").click(); return n; })); }
+          var _ecands=function(stem){ var c=[stem,stem+"es",stem+"al",stem+"ic",stem+"ing",stem+"ed",stem+"a",stem+"y",stem+"ion",stem+"e",stem+"ity"]; return c.filter(function(v,i){return c.indexOf(v)===i;}); };
+          _eroots.forEach(function(root){ if(!_EV[root]) _EV[root]=[];
+            var rw=document.createElement("div"); rw.className="pmvarrow"; var lb=document.createElement("span"); lb.className="pmvarroot"; lb.textContent=root+"*"; rw.appendChild(lb);
+            var cands=_ecands(root); _EV[root].forEach(function(v){ if(cands.indexOf(v)<0) cands.push(v); });
+            cands.forEach(function(cand){ var chip=document.createElement("span"); var on=_EV[root].indexOf(cand)>=0; chip.className="chip"+(on?" on":""); chip.textContent=cand;
+              chip.onclick=function(){ var L=_EV[root], k=L.indexOf(cand); if(k>=0) L.splice(k,1); else L.push(cand); $("#genBtn").click(); }; rw.appendChild(chip); });
+            var add=document.createElement("input"); add.type="text"; add.className="pmvaradd"; add.placeholder=isEn()?"Add + Enter":"加詞+Enter";
+            add.onkeydown=function(e){ if(e.key==="Enter"&&add.value.trim()){ var wd=add.value.trim(); if(_EV[root].indexOf(wd)<0) _EV[root].push(wd); $("#genBtn").click(); } }; rw.appendChild(add);
+            evp.appendChild(rw); });
+          card._apHold.appendChild(evp);
+          if(allRows.length===1 && !String(allRows[0].text||"").trim()) allRows[0].text=isEn()?"(Tick word forms below — every concept currently relies on unticked truncated terms)":"（請在下方勾選字形：目前有概念只剩未勾選的切截詞）"; } }
       var countEls=[];
       var pre=document.createElement("pre"); allRows.forEach(function(x){ var ln=document.createElement("div"); ln.className="qline"; var gn=document.createElement("span"); gn.className="qn"; var _gnLbl=(x.n!=null?_refPrefix(tg.engine)+x.n:""); gn.textContent=_gnLbl; if(x.n!=null){ gn.classList.add("clk"); var _isComb=/#\d/.test(String(x.text||"")); gn.title=_isComb?(isEn()?"Click to copy the full one-line query (line numbers expanded)":"點一下複製整串檢索語法（行號已展開）"):(isEn()?"Click to copy this line":"點一下複製此行"); (function(_x,_lbl){ gn.onclick=function(){ var _t=_x.text; if(/#\d/.test(String(_t||""))){ try{ _t=expandNumberedQuery(_x,allRows); }catch(_e){} } /* 組合行：複製展開後的整串（Flora 11-16） */ try{ navigator.clipboard.writeText(_dispRefs(_t, tg.engine)); }catch(e){} gn.classList.add("copied"); gn.textContent="✓"; setTimeout(function(){ gn.textContent=_lbl; gn.classList.remove("copied"); },1000); }; })(x,_gnLbl); } var gs=document.createElement("span"); gs.className="qs"; var _tx=_dispRefs(x.text, tg.engine); if((cbColor&&cbColor.checked)||(cbBracket&&cbBracket.checked)||(cbLinks&&cbLinks.checked)){ gs.innerHTML=hlHighlight(_tx, tg.engine, cbColor&&cbColor.checked, cbBracket&&cbBracket.checked, tg.vocab, cbLinks&&cbLinks.checked).html; } else { gs.textContent=_tx; } _qsCopyBind(gs, x.text, tg.engine); ln.appendChild(gn); ln.appendChild(gs); if(tg.engine==="pubmed"){var ct=document.createElement("span");ct.className="pmcount";ct.textContent="—";ln.appendChild(ct);countEls.push(ct);} pre.appendChild(ln); }); card.appendChild(pre);
       if(tg.engine==="scopus"){   /* Scopus：#行號組合無法直接輸入 → 只在最後一個組合行下方寫一次說明；點組合行行號複製展開後的完整檢索式 */
@@ -6076,8 +6093,8 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
     var btns={}; SS.forEach(function(s){ var b=document.createElement("button"); b.type="button"; b.className="btn ghost srsrcbtn"; b.textContent=SRC[s].nm; var ki=keyIcon(s); if(ki) b.appendChild(ki); btns[s]=b; bar.appendChild(b); });
     var st=document.createElement("span"); st.className="pmstatus"; bar.appendChild(st);
     if(tipFn){ var _eng=SS.filter(function(x){ return x==="pm"||x==="sc"; }).map(function(x){ return SRC[x].nm; }), _sep=T("、",", ");   /* 說明只列目前有的來源（非醫學版沒有 PubMed 就不寫） */
-      var _tz=(_eng.length?_eng.join(_sep)+"：用上方該庫產生的檢索式（展開成單一串）。<br>其他來源":"各來源")+"把各概念的自由詞彙轉成各庫的布林式後查詢，只當<b>量級參考</b>：<br>・Semantic Scholar：只查標題＋摘要（無法限定欄位）。<br>・OpenAlex：問題/策略數量依設定的欄位完整度取得；但不支援切截*。合計數量只能採完整標題＋摘要查詢。"+(HS.eric?"<br>・ERIC：依欄位完整度查 所有欄位／標題＋摘要＋敘詞／標題＋摘要／標題，並加入 ERIC 控制詞彙。":"")+"<br>・鄰近字一律改成 AND"+(HS.eric?"，除 ERIC 敘詞外不含控制詞彙":"，不含控制詞彙")+"。<br>點失敗的格子可重查；滑過列名可看實際送出的檢索式。";
-      var _te=(_eng.length?_eng.join(_sep)+": the strategy generated above for that database (expanded into one line).<br>Other sources: free":"Free")+"-text terms are converted to each source’s Boolean syntax — treat counts as <b>ballpark figures</b>:<br>• Semantic Scholar: title + abstract only (no field limits).<br>• OpenAlex: question/strategy counts follow the field level you set, but truncation (*) is not supported. The total can only be searched in title + abstract."+(HS.eric?"<br>• ERIC: all fields / title + abstract + descriptors / title + abstract / title by field level, plus ERIC descriptors.":"")+"<br>• Proximity becomes AND; "+(HS.eric?"no controlled vocabulary other than ERIC descriptors.":"no controlled vocabulary.")+"<br>Click a failed cell to retry; hover a row label to see the query sent.";
+      var _tz=(_eng.length?_eng.join(_sep)+"：用上方該庫產生的檢索式（展開成單一串）。<br>其他來源":"各來源")+"把各概念的自由詞彙轉成各庫的布林式後查詢，只當<b>量級參考</b>：<br>・Semantic Scholar：只查標題＋摘要（無法限定欄位）。<br>・OpenAlex：問題/策略數量依設定的欄位完整度取得；但不支援切截*。合計數量只能採完整標題＋摘要查詢。"+(HS.eric?"<br>・ERIC：依欄位完整度查 所有欄位／標題＋摘要／標題／標題，並加入 ERIC 控制詞彙。":"")+"<br>・鄰近字一律改成 AND"+(HS.eric?"，除 ERIC 敘詞外不含控制詞彙":"，不含控制詞彙")+"。<br>點失敗的格子可重查；滑過列名可看實際送出的檢索式。";
+      var _te=(_eng.length?_eng.join(_sep)+": the strategy generated above for that database (expanded into one line).<br>Other sources: free":"Free")+"-text terms are converted to each source’s Boolean syntax — treat counts as <b>ballpark figures</b>:<br>• Semantic Scholar: title + abstract only (no field limits).<br>• OpenAlex: question/strategy counts follow the field level you set, but truncation (*) is not supported. The total can only be searched in title + abstract."+(HS.eric?"<br>• ERIC: all fields / title + abstract / title / title by field level, plus ERIC descriptors.":"")+"<br>• Proximity becomes AND; "+(HS.eric?"no controlled vocabulary other than ERIC descriptors.":"no controlled vocabulary.")+"<br>Click a failed cell to retry; hover a row label to see the query sent.";
       bar.appendChild(tipFn(T(_tz,_te))); }
     var tipEl=bar.querySelector(".infotip");   /* 說明框以視窗定位：不被卡片／頁籤裁切，手機也不超出畫面 */
     if(tipEl){ var place=function(){ var t=tipEl.querySelector(".tip"); if(!t) return; var r=tipEl.getBoundingClientRect(), w=Math.min(340, innerWidth-16);
@@ -6824,6 +6841,47 @@ th.cvhead[data-vocab="mesh"] .colclr{right:26px}
   new MutationObserver(lint).observe(document.body,{attributes:true,attributeFilter:["class"]});
   setTimeout(lint,0);
 })();
+</script>
+<script id="ericWebScript">/* _ericLv／_ericVar：eric.ed.gov 語法轉換（Flora 12-30）：subject:"…"→descriptor:"…"、description:→abstract:；
+   field:( … ) 拆成每個詞各自加欄位；切截詞改用 window._ericVars 勾選的字形（未勾＝不加入：OR 串只去掉該詞，AND 一側變空則整段不加入） */
+window._ericVars=window._ericVars||{};
+window._ericWeb=function(s){ s=String(s||"").replace(/\bsubject:"/g,'descriptor:"').replace(/\bdescription:\(/g,"abstract:(");
+ var re=/\s*(\b(?:title|abstract|descriptor|subject|description):\(|\(|\)|[A-Za-z]+:"[^"]*"|"[^"]*"|[^\s()"]+)/g, toks=[], m;
+ while((m=re.exec(s))){ if(!m[1]) break; toks.push(m[1]); }
+ var pos=0, V=window._ericVars||{};
+ function P(f){ var items=[], ops=[]; while(pos<toks.length){ var t=toks[pos];
+   if(t===")"){ pos++; break; }
+   if(/^(AND|OR|NOT)$/.test(t)){ ops[items.length]=t; pos++; continue; }
+   if(items.length && ops[items.length]==null) ops[items.length]="AND";
+   var g=t.match(/^([A-Za-z]+):\($/);
+   if(g||t==="("){ pos++; items.push({g:P(g?g[1]:f)}); } else { items.push({t:t, f:f}); pos++; } }
+  return {items:items, ops:ops}; }
+ function term(n){ var t=n.t, f=n.f, fm=t.match(/^([A-Za-z]+):(.*)$/); if(fm&&!/^"/.test(t)){ f=fm[1]; t=fm[2]; }
+  var tm=t.match(/^([A-Za-z][A-Za-z\-']*)[*?#$]+$/), forms;
+  if(/^".*\*.*"$/.test(t)){ var cb=[""], bad=false; t.slice(1,-1).split(/\s+/).forEach(function(wd){ var mm=wd.match(/^([A-Za-z][A-Za-z\-']*)[*?#$]+$/), vv=mm?(V[mm[1].toLowerCase()]||[]).filter(Boolean):[wd]; if(!vv.length) bad=true; var nx=[]; cb.forEach(function(c){ vv.forEach(function(x){ if(nx.length<40) nx.push(c?c+" "+x:x); }); }); cb=nx; });
+    forms=bad?[]:cb.map(function(x){ return '"'+x+'"'; }); }   /* 片語內切截：每個字依勾選字形展開（最多 40 組） */
+  else forms=tm?(V[tm[1].toLowerCase()]||[]).filter(Boolean):[t];
+  if(!forms.length) return null;
+  var w=forms.map(function(x){ return f?(f+":"+x):x; });
+  return w.length>1?("("+w.join(" OR ")+")"):w[0]; }
+ function R(G){ var chains=[], cur=null;
+  G.items.forEach(function(it,i){ var op=i?(G.ops[i]||"AND"):null, v=it.g?R(it.g):term(it);
+   if(i===0||op==="OR"){ cur={ok:true, parts:[]}; chains.push(cur); if(v==null) cur.ok=false; else cur.parts.push(v); }
+   else if(op==="NOT"){ if(v!=null) cur.parts.push("NOT "+v); }
+   else { if(v==null) cur.ok=false; else cur.parts.push("AND "+v); } });
+  var okc=chains.filter(function(c){ return c.ok&&c.parts.length; }), out=okc.map(function(c){ return c.parts.join(" "); });
+  if(!out.length) return null; var x=out.join(" OR "); return (out.length>1||okc[0].parts.length>1)?("("+x+")"):x; }
+ var top=P(null), r=R(top); r=r==null?"":r;
+ if(/^\(/.test(r)){ var d=0,ok=true; for(var i=0;i<r.length;i++){ var c=r.charAt(i); if(c==='"'){ i=r.indexOf('"',i+1); if(i<0)break; continue; } if(c==="(")d++; else if(c===")"){ d--; if(d===0&&i<r.length-1){ ok=false; break; } } } if(ok) r=r.slice(1,-1); }
+ return r; };
+</script>
+<script id="phTypedScript">/* _phTyped：表格任一格有填寫後，所有格子的範例灰字（placeholder）一起隱藏；全部清空時恢復（Flora 12-30） */
+(function(){ var st=document.createElement("style"); st.textContent="body.srTyped table.pico textarea::placeholder,body.srTyped table.pico input::placeholder{color:transparent !important}"; document.head.appendChild(st);
+ function chk(){ var any=false, els=document.querySelectorAll("table.pico textarea, table.pico input[type=text], table.pico input:not([type])"); for(var i=0;i<els.length;i++){ if(els[i].closest("td.lab")) continue; /* 概念欄預設 P／I／C／O 不算 */ if(String(els[i].value||"").trim()){ any=true; break; } } document.body.classList.toggle("srTyped", any); }
+ document.addEventListener("input", function(e){ if(e.target&&e.target.closest&&e.target.closest("table.pico")) chk(); }, true);
+ document.addEventListener("change", function(){ setTimeout(chk,0); }, true);
+ document.addEventListener("click", function(){ setTimeout(chk,300); }, true);
+ setTimeout(chk,0); setTimeout(chk,1000); setInterval(chk,1500); })();
 </script>
 </body>
 </html>
