@@ -3261,6 +3261,12 @@ if (typeof module !== "undefined" && module.exports) {
   function _fsQuals(){ if(!_fsQP){ var q='PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?l FROM <http://id.nlm.nih.gov/mesh> WHERE { ?q a meshv:Qualifier ; rdfs:label ?l . }';
       _fsQP=_meshFetch("https://id.nlm.nih.gov/mesh/sparql?format=JSON&limit=200&query="+encodeURIComponent(q)).then(function(j){ var a=((j&&j.results&&j.results.bindings)||[]).map(function(b){ return String((b.l&&b.l.value)||"").toLowerCase(); }).filter(Boolean); if(!a.length) throw new Error("empty"); return a; }).catch(function(e){ _fsQP=null; throw e; }); }
     return _fsQP; }
+  /* _mvSub：次標目名稱正規化（& ＝ and）；主標目可搭配的次標目（SPARQL allowableQualifier，依標目快取） */
+  function _mvQn(x){ return String(x||"").toLowerCase().replace(/\s*&\s*/g," and ").replace(/\s+/g," ").trim(); }
+  var _mvAQ={};
+  function _mvAllowQ(label){ var k=String(label||""); if(!_mvAQ[k]){ var q='PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?l FROM <http://id.nlm.nih.gov/mesh> WHERE { ?d rdfs:label "'+k.replace(/["\\]/g,"")+'"@en ; meshv:allowableQualifier ?q . ?q rdfs:label ?l . }';
+      _mvAQ[k]=_meshFetch("https://id.nlm.nih.gov/mesh/sparql?format=JSON&limit=200&query="+encodeURIComponent(q)).then(function(j){ var a=((j&&j.results&&j.results.bindings)||[]).map(function(b){ return String((b.l&&b.l.value)||""); }).filter(Boolean); if(!a.length) throw new Error("empty"); return a; }).catch(function(e){ delete _mvAQ[k]; throw e; }); }
+    return _mvAQ[k]; }
   function _renderMeshCell0(tr){
     var ta=_meshTa(tr), td=ta.closest("td"), mv=td&&td.querySelector(".mview"); if(!mv) return Promise.resolve([]);
     /* _mvNote：縮排（下位詞筆記）的行也查核，縮排顯示；不放進檢索式的以灰字顯示（Flora 11-25）；「//」註記仍不查核 */
@@ -3292,12 +3298,24 @@ if (typeof module !== "undefined" && module.exports) {
       if(_it.tc){ var tcs=document.createElement("span"); tcs.style.cssText="color:#9AA5AB;margin-left:6px"; tcs.textContent=_it.tc; tx.appendChild(tcs); }
       mv.appendChild(line);
       var _fsq=_mvQ(rawTerm).match(/^["']?(.+?)["']?\s*\.(fs|xs)\.?$/i);   /* _cvFs：浮動次標目以 NLM 次標目（qualifier）查核（Flora 12-20） */
-      if(_fsq){ var _fsl=_fsq[1].trim().toLowerCase();
+      if(_fsq){ var _fsl=_mvQn(_fsq[1]);   /* _mvSub：& 與 and 視為相同 */
         _proms.push(_fsQuals().then(function(qs){
-          var ok=qs.indexOf(_fsl)>=0;
+          var ok=qs.map(_mvQn).indexOf(_fsl)>=0;
           ic.className="mi "+(ok?"ok":"none"); ic.innerHTML=_meshMarkSvg(ok?"ok":"none");
           line.title=ok?(isEn()?"MeSH subheading (floating)":"MeSH 次標目（浮動，不限主標目）"):(isEn()?"Not a MeSH subheading":"不是 MeSH 次標目");
           return ok?"ok":"none"; }, function(){ ic.className="mi none"; ic.innerHTML=_meshMarkSvg("none"); _meshFail(); return "none"; }));
+        return; }
+      var _sqm=_mvQ(rawTerm).match(/^["']?(.+?)["']?\s*\/\s*([A-Za-z][A-Za-z ,&\-]{3,}?)\s*\/?$/);   /* _mvSub：主標目/次標目全名（Flora 12-31） */
+      if(_sqm){ var _sd=_meshBare(_sqm[1]), _sq=_mvQn(_sqm[2]);
+        _proms.push(Promise.all([_meshCheck(_sd), _fsQuals()]).then(function(a){ var r=a[0], qs=a[1].map(_mvQn);
+          line.style.cursor="pointer"; line.onclick=function(){ _openMeshCard(line, r, _sqm[1], tr); };
+          var put=function(st, tip){ ic.className="mi "+st; ic.innerHTML=_meshMarkSvg(st); line.title=tip; return st; };
+          if(r.state!=="ok") return put(r.state==="entry"||r.state==="suggest"?"entry":"none", isEn()?"The main heading is not a MeSH descriptor":"主標目不是 MeSH 正式標目");
+          if(qs.indexOf(_sq)<0) return put("none", isEn()?"\u201c"+_sqm[2].trim()+"\u201d is not a MeSH subheading":"「"+_sqm[2].trim()+"」不是 MeSH 次標目");
+          return _mvAllowQ(r.label).then(function(al){ al=al.map(_mvQn);
+            return al.indexOf(_sq)>=0 ? put("ok", isEn()?"MeSH heading + subheading":"MeSH 主標目＋次標目（可搭配）") : put("entry", isEn()?"This subheading is not allowed with this heading":"此主標目不能搭配這個次標目"); },
+            function(){ return put("ok", isEn()?"MeSH heading + subheading (pairing not checked)":"MeSH 主標目＋次標目（未能確認可否搭配）"); });
+        }).catch(function(){ ic.className="mi none"; ic.innerHTML=_meshMarkSvg("none"); _meshFail(); return "none"; }));
         return; }
       if(!bare){ ic.textContent=""; return; }
       _proms.push(_meshCheck(bare).then(function(r){
@@ -4992,6 +5010,9 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
     var q='"'+term+'"', x=SCR_TYPES.filter(function(y){return y.k===type;})[0];
     return x ? (q+"."+x.ph+".") : ("("+SCR_TYPES.map(function(y){ return q+"."+y.ph+"."; }).join(" OR ")+")");
   }
+  /* _cvSubQ：MeSH 次標目 全名⇄縮寫（NLM SPARQL meshv:abbreviation，2026-12-31 取得；含已停用的 CT／DU／MA／SE／UT） */
+  var CV_QUAL=(function(){ var a={}, n={}; "AA:analogs & derivatives|AB:abnormalities|AD:administration & dosage|AE:adverse effects|AG:agonists|AH:anatomy & histology|AI:antagonists & inhibitors|AN:analysis|BI:biosynthesis|BL:blood|BS:blood supply|CF:cerebrospinal fluid|CH:chemistry|CI:chemically induced|CL:classification|CN:congenital|CO:complications|CS:chemical synthesis|CT:contraindications|CY:cytology|DE:drug effects|DF:deficiency|DG:diagnostic imaging|DH:diet therapy|DI:diagnosis|DT:drug therapy|DU:diagnostic use|EC:economics|ED:education|EH:ethnology|EM:embryology|EN:enzymology|EP:epidemiology|ES:ethics|ET:etiology|GD:growth & development|GE:genetics|HI:history|IM:immunology|IN:injuries|IP:isolation & purification|IR:innervation|IS:instrumentation|LJ:legislation & jurisprudence|MA:manpower|ME:metabolism|MI:microbiology|MO:mortality|MT:methods|NU:nursing|OG:organization & administration|PA:pathology|PC:prevention & control|PD:pharmacology|PH:physiology|PK:pharmacokinetics|PO:poisoning|PP:physiopathology|PS:parasitology|PX:psychology|PY:pathogenicity|RE:radiation effects|RH:rehabilitation|RT:radiotherapy|SC:secondary|SD:supply & distribution|SE:secretion|SN:statistics & numerical data|ST:standards|SU:surgery|TD:trends|TH:therapy|TM:transmission|TO:toxicity|TR:transplantation|TU:therapeutic use|UL:ultrastructure|UR:urine|UT:utilization|VE:veterinary|VI:virology".split("|").forEach(function(p){ var k=p.slice(0,2), v=p.slice(3); a[k]=v; n[v.replace(/\s*&\s*/g," and ")]=k; }); return {abbr:a, name:n}; })();
+  function _cvQName(s){ return String(s||"").toLowerCase().replace(/\s*&\s*/g," and ").replace(/\s+/g," ").trim(); }
   function cvTermRender(term, eng, level, noexp, scr){
     term=String(term).replace(/^[,;]+|[,;]+$/g,"").trim();
     term=term.replace(/^["'“”‘’]+\s*([\s\S]*?)\s*["'“”‘’]+$/,"$1").trim();  // 移除使用者自行加的外層引號，避免與各庫模板引號重複（"exercise therapy" → exercise therapy）
@@ -5005,6 +5026,8 @@ var _pInd=function(pp){ var pr=(pp.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0], 
     var sub=null;
     var sm=term.match(/^(.*\S)\s*\/\s*([A-Za-z]{1,3})$/);           // 詞/dg 次標目
     if(sm){ term=sm[1].trim(); sub=sm[2]; }
+    else { var smf=term.match(/^(.*\S)\s*\/\s*([A-Za-z][A-Za-z ,&\-]{3,}?)\s*$/); if(smf && CV_QUAL.name[_cvQName(smf[2])]){ term=smf[1].trim().replace(/^["']+|["']+$/g,""); sub=CV_QUAL.name[_cvQName(smf[2])]; } }   /* _cvSubQ：次標目全名 → 縮寫 */
+    if(sub){ var _qa=String(sub).toUpperCase(); if(eng==="pubmed"){ if(CV_QUAL.abbr[_qa]) sub=CV_QUAL.abbr[_qa].replace(/\s*&\s*/g," and "); } else if(eng==="ovid"||eng==="jbi") sub=sub.toLowerCase(); else sub=_qa; }   /* _cvSubQ：PubMed 用全名＋and；Ovid 小寫縮寫；Cochrane／CINAHL 大寫縮寫 */
     var tpl;
     if(sub && CV_SUB[eng]) tpl=CV_SUB[eng];
     else if(noexp && CV_NOEXP[eng]) tpl=(level==="L3" && CV_NOEXP_MJ[eng]) ? CV_NOEXP_MJ[eng] : CV_NOEXP[eng];   // 使用者標示「不狹／不含狹義詞」→ 不展開（noexp）；L3 精準時再加「主要焦點」（Embase /mj、Ovid *、PubMed majr:noexp、Cochrane [mj]、CINAHL MM）
